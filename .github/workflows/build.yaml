@@ -109,7 +109,7 @@ jobs:
 
       # Always build the amd64 image locally first and scan it; on a PR this is
       # the whole job. The layer cache means the push build below reuses it.
-      - uses: docker/build-push-action@v6
+      - uses: docker/build-push-action@v7
         with:
           context: .
           platforms: linux/amd64
@@ -134,7 +134,7 @@ jobs:
       # Three tags per push: the moving `latest`, the full sha, and the short
       # sha used for `--set image.tag=sha-<short>`. See docs/self-hosting.md.
       - if: github.event_name == 'push'
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: .
           platforms: linux/amd64,linux/arm64
