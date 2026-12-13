@@ -13,11 +13,11 @@ allowed to move the gauge. The reasoning behind those rules is in
 ## Architecture
 
 ```
-news RSS, GDELT, Google News, Telegram, Bluesky ─────────┐
+news RSS, Google News, Telegram, Bluesky ────────────────┐
 signal layers: gpsjam, FIRMS, OpenSky, CERT.PL,          ├─► collector (CronJob, hourly) ──► Postgres ──► server ──► dashboard + API
                OpenSanctions, Sentinel-1 SAR             ┘         │                            ▲
-                                                                   └─ OpenAI gpt-6-luna:        │  live AIS (aisstream.io) and the
-                                                                      relevant? category,       │  AIS archive (Digitraffic) run
+                                                                   └─ OpenAI gpt-6-luna:        │  AIS archive and sea watch
+                                                                      relevant? category,       │  (Digitraffic) run
                                                                       countries, severity, tone,│  inside the server process
                                                                       EN summary → embed → cluster
 ```
@@ -30,9 +30,9 @@ signal layers: gpsjam, FIRMS, OpenSky, CERT.PL,          ├─► collector (Cr
   Defence Forces are read in their **native languages** (both ministries
   dropped their English feeds in mid-2026; the classifier translates), plus
   EUvsDisinfo, CERT.PL and EU press; think tanks (CEPA, ICDS,
-  Warsaw Institute, OSW); GDELT; **targeted Google News queries** in
-  EN/LT/LV/ET/PL/RU, two of which exist specifically to surface arrests and
-  reinforcement so the feed is not threat-only; exiled Russian press; public
+  Warsaw Institute, OSW); **targeted Google News queries** in
+  EN/LT/LV/ET/PL/RU, several of which exist specifically to surface arrests
+  and reinforcement so the feed is not threat-only; exiled Russian press; public
   Telegram channels (news, Belarus military-movement trackers, and Russian
   MoD/propaganda channels monitored as adversary messaging, not reporting);
   and Bluesky keyword searches. It dedupes,
@@ -41,7 +41,7 @@ signal layers: gpsjam, FIRMS, OpenSky, CERT.PL,          ├─► collector (Cr
 - **Signal layers** (`internal/layers`) are machine measurements shown as map
   overlays, never passed through the LLM: GPS jamming (gpsjam), thermal
   anomalies (NASA FIRMS), air activity (OpenSky), sea activity and AIS gaps in
-  the cable corridors (aisstream.io + Digitraffic), sanctioned vessels
+  the cable corridors (Finnish Digitraffic; no coverage of NordBalt), sanctioned vessels
   (OpenSanctions), CERT.PL phishing-list rate, and Sentinel-1 SAR change
   detection over a watchlist of sites.
 - **Server** (`cmd/server`) serves the API and the built frontend, and hosts
@@ -84,8 +84,7 @@ Every variable read by `internal/config/config.go`:
 | `RUN_TIMEOUT_MINUTES` | `50` | cap on one collector run; the chart's Job deadline (65 min) sits above it |
 | `FIRMS_MAP_KEY` | — | NASA FIRMS thermal layer ([free key](https://firms.modaps.eosdis.nasa.gov/api/map_key/)) |
 | `OPENSKY_CLIENT_ID` / `OPENSKY_CLIENT_SECRET` | — | OpenSky OAuth2; anonymous fallback with tight rate limits |
-| `AISSTREAM_API_KEY` | — | live sea-activity watch, runs in the server ([free key](https://aisstream.io)) |
-| `AIS_ARCHIVE_MINUTES` | `15` | how often the server archives Digitraffic AIS positions (no key) |
+| `AIS_ARCHIVE_MINUTES` | `15` | how often the server polls Digitraffic AIS, archiving positions and running the loitering and AIS-gap watch (no key) |
 | `COPERNICUS_CLIENT_ID` / `COPERNICUS_CLIENT_SECRET` | — | Sentinel-1 SAR change detection ([free OAuth client](https://dataspace.copernicus.eu)) |
 | `LISTEN_ADDR` | `:8080` | server bind address |
 | `STATIC_DIR` | — | built frontend dir; empty disables static serving |

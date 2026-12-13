@@ -27,7 +27,6 @@ type Config struct {
 	FIRMSMapKey         string // NASA FIRMS (free registration)
 	OpenSkyClientID     string // OpenSky OAuth2; anonymous fallback when empty
 	OpenSkyClientSecret string
-	AISStreamAPIKey     string // aisstream.io (free registration)
 	// Copernicus Data Space OAuth client for Sentinel-1 SAR change detection.
 	CopernicusClientID     string
 	CopernicusClientSecret string
@@ -67,7 +66,6 @@ func Load() (*Config, error) {
 		FIRMSMapKey:            os.Getenv("FIRMS_MAP_KEY"),
 		OpenSkyClientID:        os.Getenv("OPENSKY_CLIENT_ID"),
 		OpenSkyClientSecret:    os.Getenv("OPENSKY_CLIENT_SECRET"),
-		AISStreamAPIKey:        os.Getenv("AISSTREAM_API_KEY"),
 		CopernicusClientID:     os.Getenv("COPERNICUS_CLIENT_ID"),
 		CopernicusClientSecret: os.Getenv("COPERNICUS_CLIENT_SECRET"),
 		ListenAddr:             getenv("LISTEN_ADDR", ":8080"),

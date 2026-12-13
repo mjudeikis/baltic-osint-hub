@@ -9,7 +9,7 @@ import (
 )
 
 // Exports exist because this project takes from gpsjam, FIRMS, OpenSky,
-// Copernicus, GDELT and aisstream and, until now, gave nothing back. Both
+// Copernicus and Digitraffic and, until now, gave nothing back. Both
 // endpoints accept exactly the same filters as /api/incidents, so whatever a
 // reader is looking at is what they can download.
 

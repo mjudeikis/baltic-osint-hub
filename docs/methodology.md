@@ -13,7 +13,7 @@ signal layers ──────────────────────
 
 **Collection** (`internal/sources`) runs hourly. Roughly 80 fetchers: national
 press in five languages, government and CERT feeds, EU agencies, research
-institutes, GDELT, targeted news queries, public Telegram channels, Bluesky
+institutes, targeted news queries, public Telegram channels, Bluesky
 keyword searches. Each source enforces its own minimum interval, so the cron
 schedule and upstream rate limits stay independent.
 
@@ -23,9 +23,11 @@ the Lithuanian and Latvian MoD and the Estonian Defence Forces are read in
 their own languages only, since both ministries quietly retired their English
 feeds in mid-2026 while the native ones stayed live. The classifier writes
 every summary in English regardless. A handful of targeted Google News
-queries (EN/LT/LV/ET/PL/RU) are the main lever for balance: two of them exist
+queries (EN/LT/LV/ET/PL/RU) are the main lever for balance: several of them exist
 to surface arrests, convictions and reinforcement, which generic threat feeds
-under-report.
+under-report. The arrests query runs separately in English, Polish, Latvian
+and Estonian, because a spy trial is reported first, and sometimes only, in
+the language of the court.
 
 ### Cadence
 
@@ -37,7 +39,6 @@ rate-limited upstreams; a failing source still retries on the next invocation.
 | Source / layer | Minimum interval |
 |---|---|
 | News RSS, Telegram, Bluesky, Google News | 30 min |
-| GDELT | 2 h |
 | Think tanks, CERT, MoD feeds | 6 h |
 | OpenSky air snapshots | 30 min |
 | FIRMS thermal | 2 h |
@@ -275,7 +276,7 @@ Machine measurements, shown on the map and never passed through the LLM:
 | GPS jamming | gpsjam.org daily H3 cells | 6 h |
 | Thermal anomalies | NASA FIRMS VIIRS, filtered to approach sectors | 2 h |
 | Air activity | OpenSky snapshots of border boxes | 30 min |
-| Sea activity | aisstream.io AIS in cable corridors | continuous |
+| Sea activity | Finnish Digitraffic AIS in cable corridors | 15 min |
 | AIS archive | Finnish Digitraffic positions in the corridors | 15 min |
 | Sanctioned vessels | OpenSanctions maritime, joined by MMSI | daily |
 | Cyber rate (PL) | CERT.PL warning-list additions per day | daily |
@@ -283,13 +284,20 @@ Machine measurements, shown on the map and never passed through the LLM:
 
 These are **detections, not verified events**, and the UI says so.
 
-### What the AIS archive does and does not cover
+### What the AIS layer does and does not cover
 
-aisstream.io is realtime-only and keeps no history, so a loitering event could
-never be re-examined afterwards. The archive fixes that going forward by
-storing every position inside a cable corridor.
+Every 15 minutes the server polls the Finnish Digitraffic AIS feed. Each poll
+is archived, so a detection can be re-examined afterwards, and runs through
+the loitering and AIS-gap detectors. Both detectors time vessels by their own
+transmissions, not by when we polled, so a slow or missed poll cannot make a
+ship look dark. A break of more than two and a half poll intervals resets
+the gap clock, because a silence that spans our own outage is not the ship's.
 
-Its coverage is the *Finnish* national AIS network, measured 2026-08-29 against
+Until December 2026 the detectors ran on the aisstream.io websocket, which
+saw the whole Baltic. aisstream shut down on 2026-12-31, so the sea watch now
+has only the Finnish network's coverage.
+
+That coverage is the *Finnish* national AIS network, measured 2026-08-29 against
 a live response of 1,095 vessels:
 
 | Corridor | Vessels seen | Coverage |
@@ -300,7 +308,9 @@ a live response of 1,095 vessels:
 
 That happens to cover Balticconnector and the EstLink cables, where the
 highest-profile incidents occurred. But **an empty NordBalt corridor means no
-data, not a quiet corridor**, and aisstream remains the only source there.
+data, not a quiet corridor**: nothing watches it now. AIS gaps are reported
+only north of 58°N, well inside reception, because a ship sailing south out
+of the network's range and back is leaving our sight, not going dark.
 
 ### What counts as a sea detection
 
@@ -402,5 +412,5 @@ items, matching the dashboard, because feed readers never add parameters. And
 item text is plain text, never HTML, with state-controlled sources named as
 such.
 
-This project consumes gpsjam, FIRMS, OpenSky, Copernicus, GDELT and aisstream;
+This project consumes gpsjam, FIRMS, OpenSky, Copernicus and Digitraffic;
 returning nothing would be poor manners.

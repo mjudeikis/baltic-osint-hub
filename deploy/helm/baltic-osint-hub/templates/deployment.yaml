@@ -7,9 +7,9 @@ metadata:
 spec:
   # replicas must be 1: see server.replicas in values.yaml.
   replicas: {{ .Values.server.replicas }}
-  # Recreate, not RollingUpdate: the server runs the aisstream.io live AIS
-  # watch and the Digitraffic archive poller in-process. A rolling update
-  # would have old and new pods streaming side by side for the overlap,
+  # Recreate, not RollingUpdate: the server runs the Digitraffic AIS poller
+  # and sea-activity watch in-process. A rolling update would have old and
+  # new pods polling side by side for the overlap,
   # double-writing every detection. A few seconds of downtime per rollout is
   # the cheaper failure.
   strategy:

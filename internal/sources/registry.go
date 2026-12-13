@@ -8,8 +8,8 @@ const (
 )
 
 // All returns every configured fetcher. Feed URLs verified 2026-08-29.
-// Sources without public RSS (CERT.LV, NKSC, TVP World) are covered
-// indirectly via GDELT.
+// Sources without a public feed (NKSC, TVP World) are reached only when the
+// press or a Google News query picks them up.
 //
 // Deliberately NOT ingested, so the reasons are not rediscovered later:
 //   - Shadowserver's daily country telemetry is the best open cyber signal for
@@ -34,6 +34,14 @@ const (
 //     Interfax and Zvezda cover the same official layer.
 //   - Telegram MotolkoHelp: the channel's last post was 2025-02-05.
 //     belzhd_live and belarusian_silovik cover Belarusian military movement.
+//   - GDELT DOC API: never returned an article in the 30 days of history.
+//     The query was rejected as "too short or too long" (the "invalid
+//     character 'Y'" decode errors were that sentence), and every shorter,
+//     valid query was answered 429 from the cluster's network. The raw
+//     15-minute files are not a replacement: on 2026-12-13 a GKG slot held 684
+//     documents worldwide, 11 of them located in LT/LV/EE/PL/BY, and none of
+//     those was regional security news.
+//   - lv-mod-lv: a second registration of lv-mod's feed URL.
 func All() []Fetcher {
 	feeds := []Fetcher{
 		// Tier 2 — national English-language news.
@@ -43,7 +51,6 @@ func All() []Fetcher {
 		NewRSS("notes-from-poland", "https://notesfrompoland.com/feed/", "en", fast),
 
 		// Tier 1 — structured / institutional.
-		&GDELTFetcher{},
 		NewRSS("euvsdisinfo", "https://euvsdisinfo.eu/feed/", "en", slow),
 		NewRSS("cert-pl", "https://cert.pl/en/rss.xml", "en", slow),
 
@@ -102,7 +109,6 @@ func extraSources() []Fetcher {
 		NewRSS("ee-mod", "https://www.kaitseministeerium.ee/en/rss-feeds/rss.xml", "en", slow),
 		NewRSS("ee-gov", "https://www.valitsus.ee/en/rss-feeds/rss.xml", "en", slow),
 		NewRSS("ee-mfa", "https://vm.ee/en/rss-feeds/rss.xml", "en", slow),
-		NewRSS("lv-mod-lv", "https://www.mod.gov.lv/lv/rss.xml", "lv", slow),
 
 		// --- EU agencies: interdictions, border ops, sanctions ---
 		NewRSS("frontex", "https://frontex.europa.eu/media-centre/news/news-release/feed", "en", slow),
@@ -178,9 +184,21 @@ func extraSources() []Fetcher {
 		NewRSS("meduza-en", "https://meduza.io/rss/en/all", "en", fast),
 
 		// --- Targeted Google News queries. These are the main lever for a
-		// balanced feed: two of the four exist to surface interdictions and
-		// reinforcement, which generic threat feeds under-report.
-		NewGoogleNews("gnews-arrests", "Baltic OR Lithuania OR Latvia OR Estonia OR Poland saboteur OR spy arrested OR charged OR convicted", "en", "US:en"),
+		// balanced feed: the arrests queries and gnews-nato exist to surface
+		// interdictions and reinforcement, which generic threat feeds
+		// under-report.
+		//
+		// The arrests query used to be one flat OR chain of countries and
+		// verbs, which Google read loosely enough to match old features and
+		// almost nothing current: 1 new item in the 30 days to 2026-12-13.
+		// Grouped, and split by language, the same week returned 7 English,
+		// 10 Polish and 2 Latvian items, nearly all real arrests or verdicts.
+		// Estonian returned none that week; it is kept because KAPO cases are
+		// reported first in Estonian and the query costs one request.
+		NewGoogleNews("gnews-arrests", "(Lithuania OR Latvia OR Estonia OR Poland) (spy OR espionage OR sabotage OR saboteur) (arrested OR detained OR charged OR convicted OR sentenced)", "en", "US:en"),
+		NewGoogleNews("gnews-arrests-pl", "(szpieg OR szpiegostwo OR dywersja OR sabotaż) (zatrzymany OR zatrzymani OR zarzuty OR skazany OR ABW)", "pl", "PL:pl"),
+		NewGoogleNews("gnews-arrests-lv", "(spiegošana OR spiegs OR sabotāža OR diversija) (aizturēts OR apsūdzēts OR notiesāts OR VDD)", "lv", "LV:lv"),
+		NewGoogleNews("gnews-arrests-et", "(spioon OR spionaaž OR sabotaaž OR õõnestustegevus) (vahistati OR kinni OR süüdistus OR mõisteti OR KAPO)", "et", "EE:et"),
 		NewGoogleNews("gnews-nato", "NATO Baltic deployment OR reinforcement OR air defence", "en", "US:en"),
 		NewGoogleNews("gnews-cable", "Baltic Sea cable OR pipeline damage vessel", "en", "US:en"),
 		NewGoogleNews("gnews-lt", "sabotažas OR diversija OR šnipinėjimas", "lt", "LT:lt"),

@@ -14,12 +14,11 @@ import (
 )
 
 // AISArchive polls Finnish Digitraffic and stores every AIS position inside a
-// cable corridor, building the track history that aisstream.io cannot provide.
-//
-// aisstream is realtime-only. It can say "this vessel is loitering now", but
-// once the moment passes there is nothing to go back to: no track, no way to
-// ask what else was in the corridor that night, no way to revise a judgement.
-// This layer exists so that history accumulates from today onward.
+// cable corridor, building the track history that a live detector alone
+// cannot provide: what else was in the corridor that night, and a way to
+// revise a judgement afterwards. Each poll also feeds the AISWatch loitering
+// and AIS-gap detectors, which used to run on the aisstream.io websocket
+// until that service shut down.
 //
 // COVERAGE, measured 2026-08-29 against a live response (1,095 vessels):
 //
@@ -31,14 +30,18 @@ import (
 // This is the Finnish national AIS network, so it covers the northern
 // approaches well and the southern Baltic not at all. That happens to include
 // Balticconnector and the EstLink cables, where the highest-profile incidents
-// occurred — but NordBalt (Lithuania–Sweden) is invisible here and remains
-// aisstream's job alone. Do not read an empty NordBalt corridor as a quiet one.
+// occurred — but NordBalt (Lithuania–Sweden) is invisible here, and since
+// aisstream.io shut down nothing else watches it. Do not read an empty NordBalt
+// corridor as a quiet one.
 //
 // Licence: CC BY 4.0, no key required, commercial use permitted.
 type AISArchive struct {
 	Client *http.Client
 	// Retention bounds the table; zero means keep everything.
 	Retention time.Duration
+	// Watch, when set, receives every position of every poll for loitering
+	// and AIS-gap detection.
+	Watch *AISWatch
 }
 
 // digitrafficURL returns every vessel position the Finnish network currently
@@ -99,22 +102,29 @@ func (a *AISArchive) Run(ctx context.Context, db *store.Store, log *slog.Logger)
 		return fmt.Errorf("digitraffic: decode: %w", err)
 	}
 
+	polledAt := time.Now()
 	fixes := make([]store.AISFix, 0, 256)
+	observed := make([]VesselFix, 0, len(out.Features))
 	for _, f := range out.Features {
 		if len(f.Geometry.Coordinates) < 2 {
 			continue
 		}
 		lon, lat := f.Geometry.Coordinates[0], f.Geometry.Coordinates[1]
-		corridor := Sector(CableCorridors, lat, lon)
-		if corridor == "" {
-			continue // outside every watched corridor
-		}
 		p := f.Properties
 		seen := time.UnixMilli(p.TimestampExternal).UTC()
 		// A missing or absurd timestamp would corrupt the track ordering, so
 		// fall back to the response's own update time rather than storing it.
-		if p.TimestampExternal <= 0 || seen.After(time.Now().Add(time.Hour)) {
+		if p.TimestampExternal <= 0 || seen.After(polledAt.Add(time.Hour)) {
 			seen = out.DataUpdatedTime
+		}
+		// The watch sees vessels outside the corridors too: leaving a
+		// corridor is what ends a vessel's watch.
+		observed = append(observed, VesselFix{
+			MMSI: p.MMSI, Lat: lat, Lon: lon, SOG: p.SOG, NavStat: p.NavStat, At: seen,
+		})
+		corridor := Sector(CableCorridors, lat, lon)
+		if corridor == "" {
+			continue // outside every watched corridor
 		}
 		sog, cog := float32(p.SOG), float32(p.COG)
 		fixes = append(fixes, store.AISFix{
@@ -127,6 +137,10 @@ func (a *AISArchive) Run(ctx context.Context, db *store.Store, log *slog.Logger)
 			Corridor: corridor,
 			SeenAt:   seen,
 		})
+	}
+
+	if a.Watch != nil {
+		a.Watch.Observe(ctx, observed, polledAt)
 	}
 
 	added, err := db.InsertAISFixes(ctx, fixes)
