@@ -23,8 +23,8 @@ func TestPassesPrefilter(t *testing.T) {
 		// Movement captions from Belarus-scoped channels: no country named,
 		// town only — region is implied by the source.
 		{"tg:belzhd_live", "Эшелон с военной техникой прошёл через Оршу", true},
-		{"tg:MotolkoHelp", "Колонна танков замечена под Гродно", true},
-		{"tg:MotolkoHelp", "Курс доллара снова вырос", false},
+		{"tg:belzhd_live", "Колонна танков замечена под Гродно", true},
+		{"tg:belzhd_live", "Курс доллара снова вырос", false},
 		// Nordic press. These carry the first report of most Baltic Sea cable
 		// incidents, and before Swedish and Finnish terms were added every one
 		// of them failed the region test and was dropped silently.
@@ -91,5 +91,36 @@ func TestParseVerdictsFiltersCountries(t *testing.T) {
 	}
 	if verdicts[2].Relevant {
 		t.Error("verdict 3 with a malformed country code should be irrelevant")
+	}
+}
+
+// Pins outside the region are the venue of a statement, not the incident,
+// and are dropped while the place name survives. These are real places the
+// classifier pinned in November–December 2026.
+func TestParseVerdictsDropsOutOfRegionPins(t *testing.T) {
+	text := `[
+	  {"id": 1, "relevant": true, "category": "cyber", "countries": ["LV"], "severity": 1, "summary": "a", "place": "Ottawa, Canada", "lat": 45.42, "lon": -75.69},
+	  {"id": 2, "relevant": true, "category": "political", "countries": ["EE"], "severity": 1, "summary": "b", "place": "Brussels, Belgium", "lat": 50.85, "lon": 4.35},
+	  {"id": 3, "relevant": true, "category": "military", "countries": ["LT"], "severity": 2, "summary": "c", "place": "State Duma (Moscow)", "lat": 55.76, "lon": 37.62},
+	  {"id": 4, "relevant": true, "category": "airspace-border", "countries": ["PL"], "severity": 3, "summary": "d", "place": "Przemyśl", "lat": 49.78, "lon": 22.77},
+	  {"id": 5, "relevant": true, "category": "undersea-infrastructure", "countries": ["EE"], "severity": 3, "summary": "e", "place": "Gulf of Finland", "lat": 59.8, "lon": 25.0},
+	  {"id": 6, "relevant": true, "category": "military", "countries": ["LT"], "severity": 2, "summary": "f", "place": "Pskov", "lat": 57.82, "lon": 28.33},
+	  {"id": 7, "relevant": true, "category": "military", "countries": ["LT"], "severity": 2, "summary": "g", "place": "Vilnius", "lat": 54.69, "lon": null}
+	]`
+	verdicts, err := parseVerdicts(text)
+	if err != nil {
+		t.Fatal(err)
+	}
+	wantPin := map[int64]bool{1: false, 2: false, 3: false, 4: true, 5: true, 6: true, 7: false}
+	for _, v := range verdicts {
+		if got := v.Lat != nil && v.Lon != nil; got != wantPin[v.ID] {
+			t.Errorf("item %d (%s): pinned = %v, want %v", v.ID, v.Place, got, wantPin[v.ID])
+		}
+		if (v.Lat == nil) != (v.Lon == nil) {
+			t.Errorf("item %d: half a coordinate survived", v.ID)
+		}
+		if v.Place == "" {
+			t.Errorf("item %d: place name dropped", v.ID)
+		}
 	}
 }

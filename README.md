@@ -13,7 +13,7 @@ allowed to move the gauge. The reasoning behind those rules is in
 ## Architecture
 
 ```
-news RSS, GDELT, Google News, Telegram, Reddit, Bluesky ─┐
+news RSS, GDELT, Google News, Telegram, Bluesky ─────────┐
 signal layers: gpsjam, FIRMS, OpenSky, CERT.PL,          ├─► collector (CronJob, hourly) ──► Postgres ──► server ──► dashboard + API
                OpenSanctions, Sentinel-1 SAR             ┘         │                            ▲
                                                                    └─ OpenAI gpt-6-luna:        │  live AIS (aisstream.io) and the
@@ -29,13 +29,13 @@ signal layers: gpsjam, FIRMS, OpenSky, CERT.PL,          ├─► collector (Cr
   institutional feeds — the Lithuanian and Latvian MoD and the Estonian
   Defence Forces are read in their **native languages** (both ministries
   dropped their English feeds in mid-2026; the classifier translates), plus
-  EUvsDisinfo, CERT.PL and EU press; think tanks (CEPA, Jamestown, ICDS,
+  EUvsDisinfo, CERT.PL and EU press; think tanks (CEPA, ICDS,
   Warsaw Institute, OSW); GDELT; **targeted Google News queries** in
   EN/LT/LV/ET/PL/RU, two of which exist specifically to surface arrests and
   reinforcement so the feed is not threat-only; exiled Russian press; public
   Telegram channels (news, Belarus military-movement trackers, and Russian
   MoD/propaganda channels monitored as adversary messaging, not reporting);
-  regional subreddits and Bluesky keyword searches. It dedupes,
+  and Bluesky keyword searches. It dedupes,
   keyword-prefilters, classifies new items through OpenAI, then embeds and
   clusters reports of the same incident into one event.
 - **Signal layers** (`internal/layers`) are machine measurements shown as map

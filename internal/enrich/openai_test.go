@@ -176,3 +176,51 @@ func TestOpenAITruncatedReply(t *testing.T) {
 		t.Fatalf("err = %v, want ErrTruncated", err)
 	}
 }
+
+// Errors that reject every request must be marked fatal so the collector
+// stops instead of spending an attempt on each batch. The 404 body is the
+// one OpenAI sent when gpt-5-mini was shut down on 2026-12-11.
+func TestOpenAIFatalErrors(t *testing.T) {
+	cases := []struct {
+		name   string
+		status int
+		body   string
+		fatal  bool
+		calls  int32
+	}{
+		{"model shut down", http.StatusNotFound,
+			`{"error": {"message": "The model gpt-5-mini has been deprecated", "type": "invalid_request_error", "code": "model_not_found"}}`, true, 1},
+		{"bad key", http.StatusUnauthorized,
+			`{"error": {"message": "Incorrect API key", "type": "invalid_request_error"}}`, true, 1},
+		{"forbidden, non-JSON body", http.StatusForbidden, `forbidden`, true, 1},
+		{"quota exhausted", http.StatusTooManyRequests,
+			`{"error": {"message": "You exceeded your current quota", "type": "insufficient_quota", "code": "insufficient_quota"}}`, true, 1},
+		{"rate limit", http.StatusTooManyRequests,
+			`{"error": {"message": "Rate limit reached", "type": "requests", "code": "rate_limit_exceeded"}}`, false, maxTries},
+		{"bad request", http.StatusBadRequest,
+			`{"error": {"message": "Invalid content", "type": "invalid_request_error"}}`, false, 1},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			var calls int32
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+				atomic.AddInt32(&calls, 1)
+				w.WriteHeader(tc.status)
+				_, _ = w.Write([]byte(tc.body))
+			}))
+			defer srv.Close()
+			cls := NewClassifier("k", "gpt-6-luna", srv.URL)
+			cls.client.retryBase = time.Millisecond
+			_, err := cls.ClassifyBatch(context.Background(), []store.RawItem{{ID: 1, Title: "x"}})
+			if err == nil {
+				t.Fatal("expected error")
+			}
+			if got := errors.Is(err, ErrFatal); got != tc.fatal {
+				t.Errorf("errors.Is(err, ErrFatal) = %v, want %v (err: %v)", got, tc.fatal, err)
+			}
+			if got := atomic.LoadInt32(&calls); got != tc.calls {
+				t.Errorf("calls = %d, want %d", got, tc.calls)
+			}
+		})
+	}
+}

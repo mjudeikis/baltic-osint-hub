@@ -12,12 +12,20 @@ import (
 	"github.com/mjudeikis/baltic-osint-hub/internal/store"
 )
 
-// BlueskyFetcher runs a keyword search against the public Bluesky AppView —
-// open endpoint, no authentication.
+// BlueskyFetcher runs a keyword search against the Bluesky AppView without
+// authentication.
+//
+// The host matters: public.api.bsky.app (the documented "public" AppView)
+// began answering searchPosts with 403 for every request and did so for
+// all of November–December 2026, while api.bsky.app still serves the same
+// endpoint and response shape unauthenticated. If that closes too, search
+// needs an app-password session (com.atproto.server.createSession).
 type BlueskyFetcher struct {
 	name  string
 	query string
 }
+
+const blueskySearchURL = "https://api.bsky.app/xrpc/app.bsky.feed.searchPosts"
 
 func NewBluesky(name, query string) *BlueskyFetcher {
 	return &BlueskyFetcher{name: name, query: query}
@@ -46,7 +54,7 @@ func (f *BlueskyFetcher) Fetch(ctx context.Context) ([]store.RawItem, error) {
 		"sort":  {"latest"},
 	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet,
-		"https://public.api.bsky.app/xrpc/app.bsky.feed.searchPosts?"+q.Encode(), nil)
+		blueskySearchURL+"?"+q.Encode(), nil)
 	if err != nil {
 		return nil, err
 	}

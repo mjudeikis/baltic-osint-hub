@@ -84,7 +84,6 @@ var alwaysRelevantSources = map[string]bool{
 // posts only need a threat term — spotting captions name towns ("колонна в
 // Гродно"), not countries.
 var regionImpliedSources = map[string]bool{
-	"tg:MotolkoHelp": true, // Belarus monitoring
 	"tg:belzhd_live": true, // Belarusian railways
 	"tg:nexta_live":  true, // Belarus
 }

@@ -7,6 +7,7 @@ package main
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"os"
@@ -23,11 +24,19 @@ import (
 )
 
 func main() {
-	log := slog.New(slog.NewJSONHandler(os.Stdout, nil))
+	os.Exit(run(slog.New(slog.NewJSONHandler(os.Stdout, nil))))
+}
+
+// run is main's body, split out so a failed run can set the exit code while
+// the deferred work (prune, closing the pool) still happens. A non-zero exit
+// marks the Job Failed, which is what kubectl and kube-state-metrics see; a
+// run that classified nothing because the model was gone used to complete
+// "successfully" for two days.
+func run(log *slog.Logger) int {
 	cfg, err := config.Load()
 	if err != nil {
 		log.Error("config", "err", err)
-		os.Exit(1)
+		return 1
 	}
 	// One run must be able to cover a full SAR batch. Each SAR site is a
 	// separate Copernicus round-trip, so this budget scales with the batch size.
@@ -37,7 +46,7 @@ func main() {
 	db, err := store.New(ctx, cfg.DatabaseURL)
 	if err != nil {
 		log.Error("store", "err", err)
-		os.Exit(1)
+		return 1
 	}
 	defer db.Close()
 	db.SetLogger(log)
@@ -56,11 +65,14 @@ func main() {
 
 	if cfg.OpenAIAPIKey == "" {
 		log.Warn("OPENAI_API_KEY not set; skipping classification")
-		return
+		return 0
 	}
-	classify(ctx, log, db,
+	classifyErr := classify(ctx, log, db,
 		enrich.NewClassifier(cfg.OpenAIAPIKey, cfg.EnrichModel, cfg.OpenAIBaseURL).WithLogger(log),
 		cfg.MaxEnrichPerRun)
+	// Checked after classification so the "classify" run this cycle just
+	// recorded is part of the picture.
+	reportStaleSources(ctx, log, db)
 
 	// Clustering runs after classification so items enriched in this same run
 	// are grouped immediately rather than a cycle late.
@@ -70,6 +82,12 @@ func main() {
 	// Snapshot last, so the archive records the reading as it stands after
 	// this run's classification and clustering rather than before them.
 	snapshotPosture(ctx, log, db)
+
+	if classifyErr != nil {
+		log.Error("run failed: classification is down", "err", classifyErr)
+		return 1
+	}
+	return 0
 }
 
 // prune applies the retention policy. It uses its own short context so it
@@ -277,11 +295,17 @@ func recentlyRan(ctx context.Context, db *store.Store, name string, within time.
 
 const batchSize = 20
 
-func classify(ctx context.Context, log *slog.Logger, db *store.Store, cls *enrich.Classifier, max int) {
+// classify runs one classification pass and records it as the "classify"
+// source run, so /api/sources and the stale-source check see a model outage
+// the same way they see a dead feed. It returns an error only when the model
+// rejects every request (enrich.ErrFatal) — the run should then fail loudly.
+func classify(ctx context.Context, log *slog.Logger, db *store.Store, cls *enrich.Classifier, max int) error {
+	started := time.Now()
 	pending, err := db.PendingItems(ctx, max)
 	if err != nil {
 		log.Error("pending", "err", err)
-		return
+		db.RecordSourceRun(ctx, classifyRunName, started, 0, 0, err)
+		return nil
 	}
 
 	// Cheap keyword pre-filter first: off-region/off-topic items never
@@ -311,14 +335,32 @@ func classify(ctx context.Context, log *slog.Logger, db *store.Store, cls *enric
 		"after_prefilter", len(independent)+len(stateRun), "state_media", len(stateRun))
 
 	var stats classifyStats
+	var fatalErr error
+outer:
 	for _, group := range [][]store.RawItem{independent, stateRun} {
 		for start := 0; start < len(group); start += batchSize {
-			classifyBatch(ctx, log, db, cls, group[start:min(start+batchSize, len(group))], &stats)
+			if err := classifyBatch(ctx, log, db, cls, group[start:min(start+batchSize, len(group))], &stats); err != nil {
+				fatalErr = err
+				break outer
+			}
 		}
 	}
 	log.Info("classification done", "classified", stats.classified, "incidents", stats.relevant,
 		"retired", stats.retired)
+
+	toClassify := len(independent) + len(stateRun)
+	runErr := fatalErr
+	if runErr == nil && toClassify > 0 && stats.classified == 0 {
+		// Not fatal — a provider outage or a run of malformed replies — but a
+		// pass that classified nothing is an outage from the reader's side.
+		runErr = fmt.Errorf("classified 0 of %d items", toClassify)
+	}
+	db.RecordSourceRun(ctx, classifyRunName, started, toClassify, stats.classified, runErr)
+	return fatalErr
 }
+
+// classifyRunName is the source_runs name classification is recorded under.
+const classifyRunName = "classify"
 
 type classifyStats struct{ classified, relevant, retired int }
 
@@ -328,7 +370,10 @@ type classifyStats struct{ classified, relevant, retired int }
 // the same run rather than leaving it all for the next one. Every attempt
 // is counted first, so a batch that never succeeds is retired after
 // MaxClassifyAttempts rather than retried forever.
-func classifyBatch(ctx context.Context, log *slog.Logger, db *store.Store, cls *enrich.Classifier, batch []store.RawItem, stats *classifyStats) {
+//
+// A fatal model error (enrich.ErrFatal) is not the batch's fault: the
+// attempt is given back and the error returned so the caller stops.
+func classifyBatch(ctx context.Context, log *slog.Logger, db *store.Store, cls *enrich.Classifier, batch []store.RawItem, stats *classifyStats) error {
 	ids := make([]int64, len(batch))
 	for i, it := range batch {
 		ids[i] = it.ID
@@ -336,24 +381,31 @@ func classifyBatch(ctx context.Context, log *slog.Logger, db *store.Store, cls *
 	retired, err := db.RecordClassifyAttempt(ctx, ids)
 	if err != nil {
 		log.Error("record attempt", "err", err)
-		return
+		return nil
+	}
+
+	verdicts, err := cls.ClassifyBatch(ctx, batch)
+	if errors.Is(err, enrich.ErrFatal) {
+		if relErr := db.ReleaseClassifyAttempt(ctx, ids); relErr != nil {
+			log.Error("release attempt", "err", relErr)
+		}
+		return err
 	}
 	if len(retired) > 0 {
 		log.Warn("items retired after repeated classification failures", "ids", retired)
 		stats.retired += len(retired)
 	}
-
-	verdicts, err := cls.ClassifyBatch(ctx, batch)
 	if errors.Is(err, enrich.ErrTruncated) && len(batch) > 1 {
 		log.Warn("classify batch truncated; splitting", "size", len(batch))
 		half := len(batch) / 2
-		classifyBatch(ctx, log, db, cls, batch[:half], stats)
-		classifyBatch(ctx, log, db, cls, batch[half:], stats)
-		return
+		if err := classifyBatch(ctx, log, db, cls, batch[:half], stats); err != nil {
+			return err
+		}
+		return classifyBatch(ctx, log, db, cls, batch[half:], stats)
 	}
 	if err != nil {
 		log.Error("classify batch", "err", err, "size", len(batch))
-		return // items stay 'new' (or retired above) and are retried next run
+		return nil // items stay 'new' (or retired above) and are retried next run
 	}
 	for _, it := range batch {
 		v, ok := verdicts[it.ID]
@@ -388,5 +440,39 @@ func classifyBatch(ctx context.Context, log *slog.Logger, db *store.Store, cls *
 		}
 		_ = db.SetItemStatus(ctx, it.ID, store.StatusClassified)
 		stats.relevant++
+	}
+	return nil
+}
+
+// Stale-source thresholds. failingFor is a day of hourly runs. quietFor
+// matches the 14-day ingest window: a feed with nothing new for that long
+// is either dormant (BECID, Warsaw Institute) or broken in a way that still
+// returns 200, and either way a human should look.
+const (
+	staleFailingFor = 24 * time.Hour
+	staleQuietFor   = 14 * 24 * time.Hour
+)
+
+// reportStaleSources logs every configured source that has stopped
+// delivering. It is a warning, not a failure: one dead feed should not fail
+// the run, but it must be visible in the run's log rather than only in a
+// query nobody makes.
+func reportStaleSources(ctx context.Context, log *slog.Logger, db *store.Store) {
+	names := []string{classifyRunName}
+	for _, f := range sources.All() {
+		names = append(names, f.Name())
+	}
+	stale, err := db.StaleSources(ctx, names, staleFailingFor, staleQuietFor)
+	if err != nil {
+		log.Error("stale sources", "err", err)
+		return
+	}
+	for _, st := range stale {
+		reason := "quiet"
+		if st.Failing {
+			reason = "failing"
+		}
+		log.Warn("source stale", "source", st.Source, "reason", reason,
+			"last_ok", st.LastOK, "last_new", st.LastNew, "last_err", st.LastErr)
 	}
 }

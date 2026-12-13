@@ -43,6 +43,28 @@ func newOpenAIClient(apiKey, baseURL string) *openAIClient {
 // but split it or retire it.
 var ErrTruncated = errors.New("openai: response truncated")
 
+// ErrFatal marks a failure that will reject every request, whatever the
+// items in it: a revoked key, a model OpenAI has shut down, an exhausted
+// quota. The caller must stop for this run rather than carry on batch by
+// batch, and must not count the failure against the items — on 2026-12-11
+// the shutdown of gpt-5-mini retired two days of news as "failed" items
+// because each batch spent an attempt on a request that could never succeed.
+var ErrFatal = errors.New("openai: request rejected for every item")
+
+// fatal reports whether a response rejects the request itself rather than
+// this batch's content. 401/403 are the key, 404 is the model or endpoint,
+// and a 429 is fatal only when it is the quota (a rate limit clears; an
+// unpaid bill does not).
+func fatal(status int, errType, errCode string) bool {
+	switch status {
+	case http.StatusUnauthorized, http.StatusForbidden, http.StatusNotFound:
+		return true
+	case http.StatusTooManyRequests:
+		return errType == "insufficient_quota" || errCode == "insufficient_quota"
+	}
+	return false
+}
+
 // maxTries bounds retries on 429 and 5xx. Three is one original request plus
 // two retries: enough for a rate-limit blip, not so many that a real outage
 // keeps the collector's run budget busy.
@@ -101,6 +123,7 @@ type chatResponse struct {
 	Error *struct {
 		Message string `json:"message"`
 		Type    string `json:"type"`
+		Code    string `json:"code"`
 	} `json:"error"`
 }
 
@@ -138,7 +161,7 @@ func (c *openAIClient) complete(ctx context.Context, model, system, user string,
 			return text, nil
 		}
 		lastErr = err
-		if !retryable(status) {
+		if errors.Is(err, ErrFatal) || !retryable(status) {
 			return "", err
 		}
 	}
@@ -171,10 +194,18 @@ func (c *openAIClient) once(ctx context.Context, model string, body []byte) (str
 	}
 	var out chatResponse
 	if err := json.Unmarshal(data, &out); err != nil {
-		return "", resp.StatusCode, fmt.Errorf("openai: status %d: %.200s", resp.StatusCode, data)
+		err = fmt.Errorf("openai: status %d: %.200s", resp.StatusCode, data)
+		if fatal(resp.StatusCode, "", "") {
+			err = fmt.Errorf("%w: %w", ErrFatal, err)
+		}
+		return "", resp.StatusCode, err
 	}
 	if out.Error != nil {
-		return "", resp.StatusCode, fmt.Errorf("openai: status %d: %s (%s)", resp.StatusCode, out.Error.Message, out.Error.Type)
+		err := fmt.Errorf("openai: status %d: %s (%s)", resp.StatusCode, out.Error.Message, out.Error.Type)
+		if fatal(resp.StatusCode, out.Error.Type, out.Error.Code) {
+			err = fmt.Errorf("%w: %w", ErrFatal, err)
+		}
+		return "", resp.StatusCode, err
 	}
 	if resp.StatusCode != http.StatusOK || len(out.Choices) == 0 {
 		return "", resp.StatusCode, fmt.Errorf("openai: status %d, %d choices", resp.StatusCode, len(out.Choices))
