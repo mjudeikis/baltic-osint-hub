@@ -16,7 +16,7 @@ allowed to move the gauge. The reasoning behind those rules is in
 news RSS, GDELT, Google News, Telegram, Reddit, Bluesky ─┐
 signal layers: gpsjam, FIRMS, OpenSky, CERT.PL,          ├─► collector (CronJob, hourly) ──► Postgres ──► server ──► dashboard + API
                OpenSanctions, Sentinel-1 SAR             ┘         │                            ▲
-                                                                   └─ OpenAI gpt-5-mini:        │  live AIS (aisstream.io) and the
+                                                                   └─ OpenAI gpt-6-luna:        │  live AIS (aisstream.io) and the
                                                                       relevant? category,       │  AIS archive (Digitraffic) run
                                                                       countries, severity, tone,│  inside the server process
                                                                       EN summary → embed → cluster
@@ -77,7 +77,7 @@ Every variable read by `internal/config/config.go`:
 | `DATABASE_URL` | — (required) | Postgres connection string |
 | `OPENAI_API_KEY` | — | enables LLM classification and clustering embeddings; empty = fetch-only |
 | `OPENAI_BASE_URL` | `https://api.openai.com/v1` | override for compatible gateways |
-| `ENRICH_MODEL` | `gpt-5-mini` | classification model |
+| `ENRICH_MODEL` | `gpt-6-luna` | classification model |
 | `MAX_ENRICH_PER_RUN` | `300` | cost guard: items classified per collector run |
 | `MAX_CLUSTER_PER_RUN` | `1000` | incidents embedded and clustered per run |
 | `CLUSTER_THRESHOLD` | `0.70` | cosine similarity at which two reports are one event; higher merges less |

@@ -25,7 +25,7 @@ func TestClassifyBatchAgainstMock(t *testing.T) {
 		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 			t.Fatal(err)
 		}
-		if req.Model != "gpt-5-mini" || len(req.Messages) != 2 || req.Messages[0].Role != "system" {
+		if req.Model != "gpt-6-luna" || len(req.Messages) != 2 || req.Messages[0].Role != "system" {
 			t.Errorf("bad request: %+v", req)
 		}
 		_ = json.NewEncoder(w).Encode(map[string]any{
@@ -39,7 +39,7 @@ func TestClassifyBatchAgainstMock(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	cls := NewClassifier("test-key", "gpt-5-mini", srv.URL)
+	cls := NewClassifier("test-key", "gpt-6-luna", srv.URL)
 	verdicts, err := cls.ClassifyBatch(context.Background(), []store.RawItem{
 		{ID: 7, Source: "lrt-en", Title: "GPS jamming over Vilnius"},
 	})
@@ -59,7 +59,7 @@ func TestOpenAIErrorSurface(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	cls := NewClassifier("bad", "gpt-5-mini", srv.URL)
+	cls := NewClassifier("bad", "gpt-6-luna", srv.URL)
 	_, err := cls.ClassifyBatch(context.Background(), []store.RawItem{{ID: 1, Title: "x"}})
 	if err == nil {
 		t.Fatal("expected error")
@@ -81,7 +81,7 @@ func TestClassifyBatchIgnoresUnknownIDs(t *testing.T) {
 		})
 	}))
 	defer srv.Close()
-	cls := NewClassifier("k", "gpt-5-mini", srv.URL)
+	cls := NewClassifier("k", "gpt-6-luna", srv.URL)
 	verdicts, err := cls.ClassifyBatch(context.Background(), []store.RawItem{{ID: 7, Title: "x"}})
 	if err != nil {
 		t.Fatal(err)
@@ -113,7 +113,7 @@ func TestOpenAIRetriesOn429ThenSucceeds(t *testing.T) {
 		})
 	}))
 	defer srv.Close()
-	cls := NewClassifier("k", "gpt-5-mini", srv.URL)
+	cls := NewClassifier("k", "gpt-6-luna", srv.URL)
 	cls.client.retryBase = time.Millisecond
 	if _, err := cls.ClassifyBatch(context.Background(), []store.RawItem{{ID: 1, Title: "x"}}); err != nil {
 		t.Fatalf("expected success after retries, got %v", err)
@@ -130,7 +130,7 @@ func TestOpenAIGivesUpAfterMaxTries(t *testing.T) {
 		w.WriteHeader(http.StatusBadGateway)
 	}))
 	defer srv.Close()
-	cls := NewClassifier("k", "gpt-5-mini", srv.URL)
+	cls := NewClassifier("k", "gpt-6-luna", srv.URL)
 	cls.client.retryBase = time.Millisecond
 	if _, err := cls.ClassifyBatch(context.Background(), []store.RawItem{{ID: 1, Title: "x"}}); err == nil {
 		t.Fatal("expected error after exhausting retries")
@@ -148,7 +148,7 @@ func TestOpenAIDoesNotRetryHard4xx(t *testing.T) {
 		_, _ = w.Write([]byte(`{"error": {"message": "bad key", "type": "invalid_request_error"}}`))
 	}))
 	defer srv.Close()
-	cls := NewClassifier("k", "gpt-5-mini", srv.URL)
+	cls := NewClassifier("k", "gpt-6-luna", srv.URL)
 	cls.client.retryBase = time.Millisecond
 	if _, err := cls.ClassifyBatch(context.Background(), []store.RawItem{{ID: 1, Title: "x"}}); err == nil {
 		t.Fatal("expected error")
@@ -170,7 +170,7 @@ func TestOpenAITruncatedReply(t *testing.T) {
 		})
 	}))
 	defer srv.Close()
-	cls := NewClassifier("k", "gpt-5-mini", srv.URL)
+	cls := NewClassifier("k", "gpt-6-luna", srv.URL)
 	_, err := cls.ClassifyBatch(context.Background(), []store.RawItem{{ID: 1, Title: "x"}})
 	if !errors.Is(err, ErrTruncated) {
 		t.Fatalf("err = %v, want ErrTruncated", err)

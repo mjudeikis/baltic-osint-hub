@@ -75,7 +75,7 @@ type chatRequest struct {
 	//
 	// Best-effort, not a guarantee. OpenAI reproduces results only while the
 	// backend is unchanged, and temperature cannot be pinned alongside it —
-	// gpt-5-mini rejects any value but the default. So this removes
+	// gpt-5-mini rejected any value but the default. So this removes
 	// environment-to-environment drift without making classification
 	// deterministic; the corroboration requirement in internal/posture is what
 	// actually stops one uncertain classification from moving the reading.

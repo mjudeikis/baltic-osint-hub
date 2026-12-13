@@ -220,7 +220,7 @@ on one uncertain classification.
 The classifier now pins a `seed`, which removes environment-to-environment
 drift, but that is best-effort: OpenAI reproduces results only while the
 backend is unchanged, and `temperature` cannot be pinned alongside it because
-gpt-5-mini rejects any value but the default. Determinism is therefore not
+gpt-5-mini rejected any value but the default. Determinism is therefore not
 something to rely on, and corroboration is the actual guard.
 
 The cost in detection is low: a genuine serious incident — a cut cable, a
