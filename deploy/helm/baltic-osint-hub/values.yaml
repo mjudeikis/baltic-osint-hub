@@ -33,7 +33,7 @@ collector:
   # collector, so changing this only shifts worst-case staleness — it does not
   # multiply calls to rate-limited upstreams.
   schedule: "0 * * * *"
-  enrichModel: gpt-5-mini
+  enrichModel: gpt-6-luna
   maxEnrichPerRun: "300"
   # Event clustering. Embeddings are cheap next to classification, so this is
   # set high enough to clear the historical backlog over a few runs.

@@ -73,7 +73,7 @@ func Load() (*Config, error) {
 		ListenAddr:             getenv("LISTEN_ADDR", ":8080"),
 		StaticDir:              os.Getenv("STATIC_DIR"),
 		PublicBaseURL:          getenv("PUBLIC_BASE_URL", "https://osintbaltic.com"),
-		EnrichModel:            getenv("ENRICH_MODEL", "gpt-5-mini"),
+		EnrichModel:            getenv("ENRICH_MODEL", "gpt-6-luna"),
 		MaxEnrichPerRun:        getenvInt("MAX_ENRICH_PER_RUN", 300),
 		MaxClusterPerRun:       getenvInt("MAX_CLUSTER_PER_RUN", 1000),
 		AISArchiveInterval:     time.Duration(getenvInt("AIS_ARCHIVE_MINUTES", 15)) * time.Minute,
