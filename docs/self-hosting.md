@@ -427,6 +427,6 @@ It does spend OpenAI credit on whatever is genuinely new, bounded by
   `deploy/helm/`; `appVersion` records the application release the defaults
   were written for. On each push to `main` the chart is also pushed as an OCI
   artifact to `oci://ghcr.io/mjudeikis/charts/baltic-osint-hub`, so
-  `helm install osint oci://ghcr.io/mjudeikis/charts/baltic-osint-hub --version 0.2.1`
+  `helm install osint oci://ghcr.io/mjudeikis/charts/baltic-osint-hub --version 0.3.0`
   works without a checkout.
 - **Database**: migrations are forward-only and applied on start.
