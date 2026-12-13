@@ -19,6 +19,21 @@ const (
 //     into other datasets or mapping platforms. Cite and link, never ingest.
 //   - Google's threat-intelligence blog serves an HTML shell at its advertised
 //     RSS path, not a feed.
+//
+// Removed 2026-12-13 after failing every run for the 30 days of history
+// kept (or longer):
+//   - Reddit (r/BalticStates, r/lithuania, r/latvia, r/Eesti, r/poland): the
+//     unauthenticated .rss listings answer 429 or 404 to any non-browser
+//     client since 2026-11-17. Coming back needs an OAuth app (client
+//     credentials against oauth.reddit.com). When they did work, 313 items
+//     in a month yielded 9 incidents.
+//   - Jamestown Foundation: 403 from its bot protection since 2026-12-07.
+//     It refuses automated clients; we do not dress up as a browser.
+//   - Elering: rss.xml now redirects to a 404; the site has no feed.
+//   - Kommersant: connections time out from outside Russia. TASS, RIA,
+//     Interfax and Zvezda cover the same official layer.
+//   - Telegram MotolkoHelp: the channel's last post was 2025-02-05.
+//     belzhd_live and belarusian_silovik cover Belarusian military movement.
 func All() []Fetcher {
 	feeds := []Fetcher{
 		// Tier 2 — national English-language news.
@@ -34,13 +49,17 @@ func All() []Fetcher {
 
 		// Tier 3 — think tanks and government.
 		NewRSS("cepa", "https://cepa.org/feed/", "en", slow),
-		NewRSS("jamestown", "https://jamestown.org/feed/", "en", slow),
 		NewRSS("icds", "https://icds.ee/en/feed/", "en", slow),
+		// Dormant, not broken: the feed is valid but its newest post was
+		// 2026-09-20, outside the 14-day ingest window, so it finds 0 items.
+		// Kept so it resumes on its own (see BECID below).
 		NewRSS("warsaw-institute", "https://warsawinstitute.org/feed/", "en", slow),
 		// Both ministries quietly abandoned their English feeds (kam.lt/en
 		// stopped 2026-08-14, mil.ee/en 2026-07-31) while the native-language
-		// ones stayed live; the enricher translates anyway.
-		NewRSS("lt-mod", "https://www.kam.lt/feed/", "lt", slow),
+		// ones stayed live; the enricher translates anyway. kam.lt without
+		// "www": the www host has answered 520 (Cloudflare origin error) since
+		// at least November 2026 while the bare domain serves the feed.
+		NewRSS("lt-mod", "https://kam.lt/feed/", "lt", slow),
 		NewRSS("ee-mil", "https://mil.ee/feed/", "et", slow),
 		NewRSS("lv-mod", "https://www.mod.gov.lv/lv/rss.xml", "lv", slow),
 
@@ -53,22 +72,13 @@ func All() []Fetcher {
 		NewTelegram("nexta_live", "ru"),
 		NewTelegram("rybar", "ru"),
 		NewTelegram("mod_russia", "ru"),
-		// Military-movement tracking: Belarus monitoring (MotolkoHelp), the
-		// Belarusian railway workers' community that reports military rail
-		// echelons (belzhd_live), and a Rybar-adjacent RU military channel.
-		NewTelegram("MotolkoHelp", "ru"),
+		// Military-movement tracking: the Belarusian railway workers'
+		// community that reports military rail echelons (belzhd_live), and a
+		// Rybar-adjacent RU military channel.
 		NewTelegram("belzhd_live", "ru"),
 		NewTelegram("milinfolive", "ru"),
 
-		// Reddit — regional subreddits via their public RSS listings,
-		// serialized with a gap so the shared IP isn't rate-limited.
-		NewRSS("reddit:r/BalticStates", "https://www.reddit.com/r/BalticStates/new/.rss", "en", time.Hour).Throttled("reddit"),
-		NewRSS("reddit:r/lithuania", "https://www.reddit.com/r/lithuania/new/.rss", "en", time.Hour).Throttled("reddit"),
-		NewRSS("reddit:r/latvia", "https://www.reddit.com/r/latvia/new/.rss", "en", time.Hour).Throttled("reddit"),
-		NewRSS("reddit:r/Eesti", "https://www.reddit.com/r/Eesti/new/.rss", "en", time.Hour).Throttled("reddit"),
-		NewRSS("reddit:r/poland", "https://www.reddit.com/r/poland/new/.rss", "en", time.Hour).Throttled("reddit"),
-
-		// Bluesky keyword monitors (open search API).
+		// Bluesky keyword monitors (unauthenticated search API).
 		NewBluesky("baltic-jamming", `baltic jamming`),
 		NewBluesky("baltic-sabotage", `baltic sabotage`),
 		NewBluesky("baltic-airspace", `baltic airspace violation`),
@@ -167,9 +177,6 @@ func extraSources() []Fetcher {
 		NewRSS("novaya-europe", "https://novayagazeta.eu/feed/rss", "ru", slow),
 		NewRSS("meduza-en", "https://meduza.io/rss/en/all", "en", fast),
 
-		// --- Energy infrastructure ---
-		NewRSS("elering", "https://elering.ee/rss.xml", "et", slow),
-
 		// --- Targeted Google News queries. These are the main lever for a
 		// balanced feed: two of the four exist to surface interdictions and
 		// reinforcement, which generic threat feeds under-report.
@@ -189,7 +196,6 @@ func extraSources() []Fetcher {
 		NewRSS("tass-ru", "https://tass.ru/rss/v2.xml", "ru", fast),
 		NewRSS("ria", "https://ria.ru/export/rss2/index.xml", "ru", fast),
 		NewRSS("interfax", "https://www.interfax.ru/rss.asp", "ru", fast),
-		NewRSS("kommersant", "https://www.kommersant.ru/RSS/news.xml", "ru", slow),
 		NewRSS("zvezda", "https://tvzvezda.ru/export/rss.xml", "ru", slow),
 		NewRSS("belta", "https://www.belta.by/rss", "ru", slow),
 

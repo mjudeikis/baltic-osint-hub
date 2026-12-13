@@ -2,6 +2,7 @@ package store
 
 import (
 	"context"
+	"errors"
 	"os"
 	"testing"
 	"time"
@@ -881,6 +882,73 @@ func TestRecordClassifyAttemptRetires(t *testing.T) {
 	}
 	if len(pending) != 0 {
 		t.Errorf("pending after retirement = %d, want 0", len(pending))
+	}
+}
+
+// An attempt spent on a request that could never succeed (model shut down,
+// bad key) is given back, including un-retiring the item it pushed over.
+func TestReleaseClassifyAttempt(t *testing.T) {
+	s, ctx := testStore(t)
+	if _, err := s.InsertRawItem(ctx, &RawItem{Source: "lrt-en", URL: "https://example.test/outage", Title: "outage", ContentHash: "o1"}); err != nil {
+		t.Fatalf("InsertRawItem: %v", err)
+	}
+	pending, _ := s.PendingItems(ctx, 10)
+	if len(pending) != 1 {
+		t.Fatalf("pending = %d, want 1", len(pending))
+	}
+	id := pending[0].ID
+	for range MaxClassifyAttempts {
+		if _, err := s.RecordClassifyAttempt(ctx, []int64{id}); err != nil {
+			t.Fatalf("RecordClassifyAttempt: %v", err)
+		}
+	}
+	if pending, _ = s.PendingItems(ctx, 10); len(pending) != 0 {
+		t.Fatalf("pending = %d, want 0 after retirement", len(pending))
+	}
+	if err := s.ReleaseClassifyAttempt(ctx, []int64{id}); err != nil {
+		t.Fatalf("ReleaseClassifyAttempt: %v", err)
+	}
+	pending, _ = s.PendingItems(ctx, 10)
+	if len(pending) != 1 || pending[0].Attempts != MaxClassifyAttempts-1 {
+		t.Fatalf("pending = %+v, want the item back with %d attempts", pending, MaxClassifyAttempts-1)
+	}
+
+	// A classified item is left alone.
+	if err := s.SetItemStatus(ctx, id, StatusClassified); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.ReleaseClassifyAttempt(ctx, []int64{id}); err != nil {
+		t.Fatal(err)
+	}
+	if pending, _ = s.PendingItems(ctx, 10); len(pending) != 0 {
+		t.Errorf("classified item reappeared in pending")
+	}
+}
+
+// Both ways a source dies are reported: erroring every run, and succeeding
+// while bringing nothing new. A healthy source and an unnamed one are not.
+func TestStaleSources(t *testing.T) {
+	s, ctx := testStore(t)
+	now := time.Now()
+	s.RecordSourceRun(ctx, "healthy", now.Add(-time.Hour), 5, 2, nil)
+	s.RecordSourceRun(ctx, "broken", now.Add(-48*time.Hour), 5, 2, nil)
+	s.RecordSourceRun(ctx, "broken", now.Add(-time.Hour), 0, 0, errors.New("status 404"))
+	s.RecordSourceRun(ctx, "quiet", now.Add(-20*24*time.Hour), 5, 1, nil)
+	s.RecordSourceRun(ctx, "quiet", now.Add(-time.Hour), 17, 0, nil)
+	s.RecordSourceRun(ctx, "not-configured", now.Add(-time.Hour), 0, 0, errors.New("x"))
+
+	got, err := s.StaleSources(ctx, []string{"healthy", "broken", "quiet"}, 24*time.Hour, 14*24*time.Hour)
+	if err != nil {
+		t.Fatalf("StaleSources: %v", err)
+	}
+	if len(got) != 2 {
+		t.Fatalf("got %+v, want broken and quiet", got)
+	}
+	if got[0].Source != "broken" || !got[0].Failing || got[0].LastErr != "status 404" {
+		t.Errorf("broken = %+v", got[0])
+	}
+	if got[1].Source != "quiet" || got[1].Failing || got[1].LastNew == nil {
+		t.Errorf("quiet = %+v", got[1])
 	}
 }
 

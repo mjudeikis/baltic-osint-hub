@@ -95,7 +95,7 @@ export default function MapLegend({ failed = {} }: { failed?: Layers["failed"] }
             <dt>
               <Swatch shape={def.shape} color={cssColor(def.cssVar)} filled={!def.hollow} />
               {def.label}
-              {down && <span className="map-legend-down">unavailable</span>}
+              {down && <span className="map-legend-down">Unavailable</span>}
             </dt>
             <dd>
               {down && (

@@ -13,9 +13,9 @@ signal layers ──────────────────────
 
 **Collection** (`internal/sources`) runs hourly. Roughly 80 fetchers: national
 press in five languages, government and CERT feeds, EU agencies, research
-institutes, GDELT, targeted news queries, public Telegram channels, regional
-subreddits. Each source enforces its own minimum interval, so the cron schedule
-and upstream rate limits stay independent.
+institutes, GDELT, targeted news queries, public Telegram channels, Bluesky
+keyword searches. Each source enforces its own minimum interval, so the cron
+schedule and upstream rate limits stay independent.
 
 The national press is read in the native languages as well as English — the
 English editions omit a good share of the domestic security reporting — and
@@ -36,8 +36,8 @@ rate-limited upstreams; a failing source still retries on the next invocation.
 
 | Source / layer | Minimum interval |
 |---|---|
-| News RSS, Telegram, GDELT, Bluesky, Google News | 30 min |
-| Reddit (serialised, 10 s apart) | 1 h |
+| News RSS, Telegram, Bluesky, Google News | 30 min |
+| GDELT | 2 h |
 | Think tanks, CERT, MoD feeds | 6 h |
 | OpenSky air snapshots | 30 min |
 | FIRMS thermal | 2 h |
@@ -118,9 +118,9 @@ and aligning the export vocabulary is an open improvement.
 
 **Pre-filter** (`internal/enrich/prefilter.go`) is keyword-based across
 EN/LT/LV/ET/PL/RU/BE. It exists purely to cut LLM cost: roughly 80% of raw
-volume is off-topic. Region-scoped sources (a Belarus monitoring channel, a
-national subreddit) satisfy the region test by definition, because posts there
-name a town rather than a country.
+volume is off-topic. Region-scoped sources (a Belarus monitoring channel)
+satisfy the region test by definition, because posts there name a town rather
+than a country.
 
 **Classification** batches ~20 items to an LLM which returns, per item:
 relevance, category, affected countries, severity 1–5, **tone**, an English

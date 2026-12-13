@@ -41,16 +41,20 @@ type RawItem struct {
 }
 
 type Incident struct {
-	ID         int64     `json:"id"`
-	RawItemID  int64     `json:"raw_item_id"`
-	Category   string    `json:"category"`
-	Countries  []string  `json:"countries"`
-	Severity   int       `json:"severity"`
-	Tone       string    `json:"tone"`
-	Place      string    `json:"place"`
-	SummaryEN  string    `json:"summary"`
-	Lat        *float64  `json:"lat,omitempty"`
-	Lon        *float64  `json:"lon,omitempty"`
+	ID        int64    `json:"id"`
+	RawItemID int64    `json:"raw_item_id"`
+	Category  string   `json:"category"`
+	Countries []string `json:"countries"`
+	Severity  int      `json:"severity"`
+	Tone      string   `json:"tone"`
+	Place     string   `json:"place"`
+	SummaryEN string   `json:"summary"`
+	Lat       *float64 `json:"lat,omitempty"`
+	Lon       *float64 `json:"lon,omitempty"`
+	// Confidence is the event's corroboration grade (see confidenceFor);
+	// 0 until the incident has been clustered. There is no per-incident
+	// confidence: the classifier never produced one, and the column that
+	// pretended otherwise held 0 for every row until migration 015 dropped it.
 	Confidence float32   `json:"confidence"`
 	OccurredAt time.Time `json:"occurred_at"`
 	// Joined from raw_items for display.
@@ -288,13 +292,28 @@ func (s *Store) RecordClassifyAttempt(ctx context.Context, ids []int64) ([]int64
 	return retired, rows.Err()
 }
 
+// ReleaseClassifyAttempt takes back the attempt RecordClassifyAttempt just
+// counted, for a batch whose request failed for reasons that had nothing to
+// do with its items (enrich.ErrFatal: bad key, model shut down, no quota).
+// An item that the attempt pushed over the limit goes back to 'new'. Only
+// rows still 'new' or 'error' are touched, so a concurrent run that already
+// classified one of them keeps its verdict.
+func (s *Store) ReleaseClassifyAttempt(ctx context.Context, ids []int64) error {
+	_, err := s.pool.Exec(ctx,
+		`UPDATE raw_items
+		 SET attempts = GREATEST(attempts - 1, 0),
+		     status = CASE WHEN status = $2 THEN $3 ELSE status END
+		 WHERE id = ANY($1) AND status IN ($2, $3)`, ids, StatusError, StatusNew)
+	return err
+}
+
 func (s *Store) InsertIncident(ctx context.Context, inc *Incident) error {
 	_, err := s.pool.Exec(ctx,
-		`INSERT INTO incidents (raw_item_id, category, countries, severity, tone, place, summary_en, lat, lon, confidence, occurred_at)
-		 VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)
+		`INSERT INTO incidents (raw_item_id, category, countries, severity, tone, place, summary_en, lat, lon, occurred_at)
+		 VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
 		 ON CONFLICT (raw_item_id) DO NOTHING`,
 		inc.RawItemID, inc.Category, inc.Countries, inc.Severity, inc.Tone, inc.Place, inc.SummaryEN,
-		inc.Lat, inc.Lon, inc.Confidence, inc.OccurredAt)
+		inc.Lat, inc.Lon, inc.OccurredAt)
 	return err
 }
 
@@ -456,7 +475,7 @@ func (s *Store) ListIncidents(ctx context.Context, f IncidentFilter) ([]Incident
 	               COALESCE(e.summary_en, i.summary_en)   AS summary_en,
 	               COALESCE(e.lat, i.lat)                 AS lat,
 	               COALESCE(e.lon, i.lon)                 AS lon,
-	               COALESCE(e.confidence, i.confidence)   AS confidence,
+	               COALESCE(e.confidence, 0)              AS confidence,
 	               COALESCE(e.occurred_at, i.occurred_at) AS occurred_at,
 	               e.source_count AS independent_sources,
 	               r.source, r.url, r.title,
@@ -783,6 +802,52 @@ func (s *Store) SourceStatuses(ctx context.Context) ([]SourceStatus, error) {
 		if err := rows.Scan(&st.Source, &st.LastRun, &st.ItemsFound, &st.ItemsNew, &st.Error); err != nil {
 			return nil, err
 		}
+		out = append(out, st)
+	}
+	return out, rows.Err()
+}
+
+// StaleSource is a configured source that has stopped delivering: it has
+// not run cleanly within the failing window, or it has run cleanly without
+// bringing anything new within the quiet window. Nil times mean "not within
+// the 30 days of history kept".
+type StaleSource struct {
+	Source  string
+	Failing bool
+	LastOK  *time.Time
+	LastNew *time.Time
+	LastErr string
+}
+
+// StaleSources checks the named sources against source_runs. Both failure
+// modes are what let gpt-5-mini's shutdown and several dead feeds go
+// unnoticed for days: a run that errors every time, and a run that succeeds
+// while finding nothing (an emptied feed, an abandoned channel). A source
+// with no runs at all in the window is not reported — it is new or was
+// skipped, and either way there is nothing yet to judge.
+func (s *Store) StaleSources(ctx context.Context, names []string, failingFor, quietFor time.Duration) ([]StaleSource, error) {
+	rows, err := s.pool.Query(ctx, `
+		SELECT source,
+		       max(started_at) FILTER (WHERE error = '')    AS last_ok,
+		       max(started_at) FILTER (WHERE items_new > 0) AS last_new,
+		       (array_agg(error ORDER BY started_at DESC))[1] AS last_err
+		FROM source_runs
+		WHERE source = ANY($1) AND started_at > now() - interval '30 days'
+		GROUP BY source
+		HAVING coalesce(max(started_at) FILTER (WHERE error = ''), 'epoch') < now() - $2 * interval '1 second'
+		    OR coalesce(max(started_at) FILTER (WHERE items_new > 0), 'epoch') < now() - $3 * interval '1 second'
+		ORDER BY source`, names, int64(failingFor.Seconds()), int64(quietFor.Seconds()))
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []StaleSource
+	for rows.Next() {
+		var st StaleSource
+		if err := rows.Scan(&st.Source, &st.LastOK, &st.LastNew, &st.LastErr); err != nil {
+			return nil, err
+		}
+		st.Failing = st.LastOK == nil || time.Since(*st.LastOK) > failingFor
 		out = append(out, st)
 	}
 	return out, rows.Err()

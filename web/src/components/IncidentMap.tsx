@@ -522,11 +522,11 @@ export default function IncidentMap({
 
   return (
     <>
-      <div className="filters" role="group" aria-label="Map layers" style={{ marginTop: 0, marginBottom: 10 }}>
+      <div className="filters map-layers" role="group" aria-label="Map layers">
         <button aria-pressed={showIncidents} onClick={() => setShowIncidents((v) => !v)}>
           <Swatch shape={INCIDENTS_DEF.shape} color={cssColor(INCIDENTS_DEF.cssVar)} />
-          <span style={{ marginLeft: 5 }}>{INCIDENTS_DEF.label}</span>
-          {` (${locatedIncidents})`}
+          <span>{INCIDENTS_DEF.label}</span>
+          <span className="layer-count">{locatedIncidents}</span>
         </button>
         {MAP_LAYERS.map((o) => (
           <button
@@ -535,10 +535,10 @@ export default function IncidentMap({
             onClick={() => setVisible((v) => ({ ...v, [o.key]: !v[o.key] }))}
           >
             <Swatch shape={o.shape} color={cssColor(o.cssVar)} filled={!o.hollow} />
-            <span style={{ marginLeft: 5 }}>{o.label}</span>
-            {o.key !== "cables" &&
-              o.key !== "territory" &&
-              (isDown(o) ? " (unavailable)" : ` (${counts[o.key]})`)}
+            <span>{o.label}</span>
+            {o.key !== "cables" && o.key !== "territory" && (
+              <span className="layer-count">{isDown(o) ? "unavailable" : counts[o.key]}</span>
+            )}
           </button>
         ))}
       </div>
@@ -553,7 +553,7 @@ export default function IncidentMap({
           </span>
         ))}
         <span style={{ color: "var(--text-muted)" }}>
-          incident severity — shapes, shading and each layer's limits are
+          Incident severity — shapes, shading and each layer's limits are
           explained under “What these layers mean”
         </span>
       </div>

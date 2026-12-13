@@ -36,23 +36,24 @@ colors:
   layer-territory: "#8d6b5a"
   seq-1: "#86b6ef"
   seq-2: "#5598e7"
-  seq-3: "#2a78d6"
+  seq-3: "#2470cc"
   seq-4: "#1c5cab"
   seq-5: "#104281"
 typography:
   display:
     fontFamily: "system-ui, -apple-system, 'Segoe UI', sans-serif"
-    fontSize: "28px"
-    fontWeight: 650
-    lineHeight: 1.15
+    fontSize: "40px"
+    fontWeight: 500
+    lineHeight: 1.1
+    letterSpacing: "-0.01em"
   headline:
     fontFamily: "system-ui, -apple-system, 'Segoe UI', sans-serif"
     fontSize: "22px"
-    fontWeight: 700
+    fontWeight: 600
   title:
     fontFamily: "system-ui, -apple-system, 'Segoe UI', sans-serif"
     fontSize: "15px"
-    fontWeight: 700
+    fontWeight: 600
   body:
     fontFamily: "system-ui, -apple-system, 'Segoe UI', sans-serif"
     fontSize: "14px"
@@ -60,19 +61,19 @@ typography:
     lineHeight: 1.5
   body-small:
     fontFamily: "system-ui, -apple-system, 'Segoe UI', sans-serif"
-    fontSize: "12.5px"
+    fontSize: "13px"
     fontWeight: 400
     lineHeight: 1.45
   label:
     fontFamily: "system-ui, -apple-system, 'Segoe UI', sans-serif"
-    fontSize: "11.5px"
-    fontWeight: 600
-    letterSpacing: "0.05em"
+    fontSize: "12px"
+    fontWeight: 500
 rounded:
   mark: "3px"
   badge: "4px"
-  control: "6px"
-  card: "8px"
+  control: "8px"
+  tile: "8px"
+  card: "12px"
   pill: "99px"
 spacing:
   xs: "4px"
@@ -89,7 +90,7 @@ components:
     textColor: "{colors.text-secondary}"
     typography: "{typography.label}"
     rounded: "{rounded.pill}"
-    padding: "1px 8px"
+    padding: "0 8px"
   severity-badge:
     backgroundColor: "{colors.seq-3}"
     textColor: "#ffffff"
@@ -99,12 +100,22 @@ components:
     backgroundColor: "{colors.surface-1}"
     textColor: "{colors.text-primary}"
     rounded: "{rounded.control}"
-    padding: "6px 10px"
+    padding: "6px 12px"
   filter-button-active:
     backgroundColor: "{colors.surface-1}"
     textColor: "{colors.series-1}"
     rounded: "{rounded.control}"
-    padding: "6px 10px"
+    padding: "6px 12px"
+  map-layer-toggle-on:
+    backgroundColor: "color-mix(in srgb, {colors.text-primary} 6%, {colors.surface-1})"
+    textColor: "{colors.text-primary}"
+    rounded: "{rounded.control}"
+    padding: "6px 12px"
+  map-layer-toggle-off:
+    backgroundColor: "{colors.surface-1}"
+    textColor: "{colors.text-muted}"
+    rounded: "{rounded.control}"
+    padding: "6px 12px"
   chip-clear:
     textColor: "{colors.series-1}"
     rounded: "{rounded.pill}"
@@ -136,7 +147,7 @@ state — an active filter, a focused row, a state-media warning.
 - Flat, bordered surfaces on warm-neutral paper; zero shadows.
 - Color is a fixed semantic vocabulary, never decoration and never cycled.
 - Every meaning is triple-encoded: color + symbol/shape + word.
-- Dense but humane: 12.5px working text, tabular numerals, generous grouping.
+- Dense but humane: 13px working text, tabular numerals, generous grouping.
 - Fully dual-theme; light is the base, dark redefines the same roles.
 
 ## Colors
@@ -157,7 +168,7 @@ severity, and an unthemed status scale for posture and warnings.
 - **Ink** (`text-primary`, #0b0b0b): headings, numbers, emphasized copy.
 - **Graphite** (`text-secondary`, #52514e): working text, summaries, legends.
 - **Faded Ink** (`text-muted`, #6f6d67 light / #898781 dark): eyebrows,
-  timestamps, table headers, de-emphasized metadata. AA on both surfaces —
+  timestamps, table headers, switched-off map layers, de-emphasized metadata. AA on both surfaces —
   muted never means unreadable, because it carries the "no data" statements
   the product commits to keeping visible. (`series-other` keeps the old
   #898781 as a chart color.)
@@ -180,7 +191,8 @@ severity, and an unthemed status scale for posture and warnings.
 ### Sequential severity ramp
 - **Severity Blues** (`seq-1`…`seq-5`, #86b6ef → #104281): severity 1–5
   badges and ordinal encodings. Light steps 1–2 take dark text (#0b0b0b);
-  steps 3–5 take white.
+  steps 3–5 take white. Step 3 is #2470cc, not Signal Blue, so its white
+  badge text clears 4.5:1.
 
 ### Status scale (hues never themed)
 - **All-Clear Green** (`status-good`, #0ca30c): favourable tone, corroborated
@@ -234,28 +246,39 @@ sans-serif`) — no webfonts by design; the dashboard loads on a weak connection
 and looks native everywhere.
 
 **Character:** invisible, factual, fast. The type never performs; hierarchy
-comes from a disciplined size-and-weight ladder and uppercase labels, not from
-family changes. Numbers are the loudest thing on the wall.
+comes from size and color on a short ladder (weights 400, 500 and 600 only),
+not from heavy weights, uppercase labels or family changes. Numbers are the
+loudest thing on the wall.
 
 ### Hierarchy
-- **Display** (650, 32–40px, 1.1, -0.015em): the posture level word alone —
-  the one reading a visitor came for, and the loudest thing on the wall.
-  Country-tile counts sit a step below at 30px so the regional read is *the*
+- **Display** (500, 32–40px, 1.1, -0.01em): the posture level word alone —
+  the one reading a visitor came for, and the loudest thing on the wall. Size
+  and the status color carry it; weight does not. Country-tile counts sit a
+  step below at 30px/500 with tabular figures so the regional read is *the*
   reading, not *a* reading. Directly under the level word, a 14px comparison
   line ("23 adverse events this week · a typical week has 13", with the trend
   badge when the week departs from the norm) answers "is this week unusual?"
   before anything else is read.
-- **Headline** (700, 22px): the site title only.
-- **Title** (700, 15px): card and section headings.
+- **Headline** (600, 22px): the site title only.
+- **Title** (600, 15px; 14px in the analyst sections): card and section
+  headings.
 - **Body** (400, 14px, 1.5): summaries, explanations, preparedness copy.
-- **Body-small** (400, 12.5px, 1.45): the working density — feed metadata,
+- **Body-small** (400, 13px, 1.45): the working density — feed metadata,
   legends, tables, filters, banners.
-- **Label** (600, 11.5px, 0.04–0.06em, UPPERCASE): eyebrows, day headers,
-  table column headers.
+- **Label** (400–500, 12px, sentence case, no tracking): eyebrows, day
+  headers, table column headers. Hierarchy comes from Faded Ink or Graphite
+  color, never from uppercase or letter-spacing.
+- **Emphasis** (600): inline numbers in the comparison line, active filters,
+  the current nav item, caution text (single-source, state media). Rare by
+  design; nothing on the page is heavier than 600.
 
 ### Named Rules
 **The Tabular Number Rule.** Any column of numbers sets
 `font-variant-numeric: tabular-nums` and right-aligns.
+
+**The No-Shout Rule.** No uppercase labels, no tracked small text, no
+half-pixel sizes, no weight above 600. Link and button labels start with a
+capital ("Methodology", "Clear all", "Report an issue").
 
 **The Level Voice Rule.** Alarm is never typographic. No bold-red headlines,
 no exclamation styling; severity and posture words in their normal ladder
@@ -270,18 +293,21 @@ strip, then the posture card — the five-second read. Below, a two-column grid
 through board, timeline, map, satellite, feed, sources, preparedness as
 collapsible sections.
 
-**The Depth Rule.** Density increases with depth. The posture card (22/24px
-padding) and the country board (18px) are readings and keep the airy page
+**The Depth Rule.** Density increases with depth. The posture card (24px
+padding) and the country board (20px 16px) are readings and keep the airy page
 rhythm; the analyst sections below them — trend, map, satellite, feed,
-sources — sit tighter (14px padding, 12px gap, 14px titles) so the page reads
+sources — sit tighter (16px padding, 12px gap, 14px titles) so the page reads
 as one headline reading followed by its working material, not a stack of
 equal boxes.
 
-Spacing rhythm is a loose 4px scale: 4/8/12/16/24, with 16px as the default
-card padding and inter-card gap, 12px for in-card grouping, and 10–12px grid
+Spacing is a strict 4px scale: 4/8/12/16/20/24, with 16px as the default
+card and tile padding and inter-card gap, 12px for in-card grouping and grid
 gaps in dense boards (`repeat(auto-fit, minmax(220px, 1fr))` for country
-tiles). Density increases with depth: page-level readings are airy, tables
-run at 12.5px with 6px row padding.
+tiles), 24px between the adverse and favourable counts and above each feed
+day header. A 2px step is allowed only inside small controls (chip and badge
+padding, 6px gaps beside icons). Density increases with depth: page-level
+readings are airy, tables run at 13px with 6px row padding. No one-off
+values, and no inline `style` margins in components.
 
 Breakpoints are need-based, not systematic: at 900px the sidebar collapses
 into a wrapped pill nav; at 700px banner links stop floating right; at 620px
@@ -303,10 +329,12 @@ color instead.
 
 ## Shapes
 
-Rectangles with small, role-graded radii: 8px for cards and panels, 6px for
-controls and the map frame, 4px for severity badges, 3px for swatches and
-ladder rungs, and full pills (99px) for chips, trend markers, and the
-collapsed mobile nav. Sharp corners do not exist; neither do large friendly
+Rectangles with small, role-graded, nested radii: 12px for cards, the posture
+card and the status banner; 8px for what sits inside them (country tiles,
+disclosures, controls, the map frame, map popups); 4px for severity badges;
+3px for swatches and ladder rungs; full pills (99px) for chips, trend markers,
+and the collapsed mobile nav. An inner radius is never larger than its
+container's. Sharp corners do not exist; neither do large friendly
 radii — the range is tight and utilitarian.
 
 On the map, shape is a semantic channel: circle = incident, triangle =
@@ -332,10 +360,17 @@ transparent-bordered pill, and gains color, border, or weight only through
 state (`aria-pressed`, `aria-current`, `data-` attributes, hover, focus).
 
 ### Buttons
-- **Shape:** gently rounded (6px); pill (99px) for chip-scale actions.
-- **Filter buttons:** Card Stock background, Putty 1px border, 6px 10px
+- **Shape:** gently rounded (8px); pill (99px) for chip-scale actions.
+- **Filter buttons:** Card Stock background, Putty 1px border, 6px 12px
   padding. Active (`aria-pressed="true"`): border and text flip to Signal
   Blue, weight 600 — no fill change.
+- **Map layer toggles** (`.filters.map-layers`): nine on/off switches, so they
+  never use Signal Blue — blue stays with the time and severity filters. On:
+  a 6% Ink surface step, Putty border, Ink text, full-opacity swatch. Off:
+  Hairline border, Faded Ink text, swatch at 40%. The count sits after the
+  label as a Faded Ink tabular number (`.layer-count`), not in parentheses;
+  a failed layer reads "unavailable" in the same slot. Color, background and
+  border transition at 120ms.
 - **Link-like buttons** (`.linklike`): actions that read as links (reset,
   clear) — Signal Blue, underlined, no chrome; hover dims to 80% opacity.
 - **Drill-through buttons:** invisible at rest (inherit everything); hover
@@ -343,38 +378,43 @@ state (`aria-pressed`, `aria-current`, `data-` attributes, hover, focus).
   (`color-mix(in srgb, var(--series-1) 10%, transparent)`).
 
 ### Chips
-- **Base chip:** pill, 1px Putty border, Graphite text, 11.5px, 1px 8px
+- **Base chip:** pill, 1px Putty border, Graphite text, 12px, 1px 8px
   padding, `white-space: nowrap`.
 - **Category chip** (`.chip.cat`): adds a 5px left border in the category's
   fixed series color — a colored spine, not a colored fill.
 - **Clear-filter chip:** Signal Blue text and border over a 10% Signal Blue
-  tint; hover deepens the tint to 20%.
+  tint; hover deepens the tint to 20%. The remove mark is a 12px line X icon
+  (`.icon`), not a ✕ character, and the button carries
+  `aria-label="Remove filter: …"`.
 - **Corroboration pill:** muted by default (the corroborated case stays
   quiet); `data-level="state-media-only"` flips it to Watch Amber,
   `data-level="corroborated"` to All-Clear Green — border and text only.
 
 ### Cards / Containers
-- **Corner Style:** 8px.
+- **Corner Style:** 12px (tiles inside a card: 8px).
 - **Background:** Card Stock on Warm Paper.
 - **Border:** 1px Hairline; no shadow (see Elevation).
-- **Internal Padding:** 16px (posture card 16px 18px; banners 8px 14px).
+- **Internal Padding:** 16px (posture card 24px; board 20px 16px; banner
+  8px 12px).
 - **Rhythm:** 16px top margin between stacked cards.
 
 ### Badges
-- **Severity badge:** 4px radius, 1px 6px padding, 11.5px/600; background is
+- **Severity badge:** 4px radius, 1px 6px padding, 12px/600 (10px/600 in
+  the tile headline list); background is
   the severity's Severity Blues step; text is white at steps 3–5, Ink at 1–2.
 - **State-media warning:** Watch Amber pill (`.cred-warn`), paired with a 3px
   Watch Amber left border on the feed row itself — adversary messaging is
   marked twice, at the badge and at the row edge.
 
 ### Tables
-- Dense and scannable: 12.5px, 6px vertical padding, Pencil Grid row rules,
-  uppercase Label column headers in Faded Ink, tabular right-aligned
+- Dense and scannable: 13px, 6px vertical padding, Pencil Grid row rules,
+  sentence-case Label column headers in Faded Ink (0 12px 8px 0 padding), tabular right-aligned
   numerics, `overflow-x: auto` wrapper. Focused rows take a 12% Signal Blue
   tint via `data-focused`.
 
 ### Navigation
-- **Desktop:** 172px sticky rail; items are 12.5px Graphite links on a 2px
+- **Desktop:** 172px sticky rail; items are 13px Graphite links (6px 12px
+  padding) on a 2px
   Pencil Grid left rule. Current section (`aria-current="true"`): Signal Blue
   text and left rule, weight 600. Hover: Ink on Card Stock.
 - **Mobile (≤900px):** a sticky bottom bar on Card Stock with a Hairline
@@ -400,8 +440,8 @@ state (`aria-pressed`, `aria-current`, `data-` attributes, hover, focus).
 
 ### Disclosures (signature)
 - Explanatory legends ("here is how this works") are `<details>` blocks styled
-  identically everywhere: 8px-radius bordered box, 600-weight Graphite
-  `<summary>`, 12.5px body — collapsed by default. The reading must work
+  identically everywhere: 8px-radius bordered box, 500-weight Graphite
+  `<summary>`, 13px body — collapsed by default. The reading must work
   without them; the definitions are there for whoever needs them.
 
 ### Posture Ladder (signature)

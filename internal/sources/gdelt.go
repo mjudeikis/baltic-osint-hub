@@ -1,12 +1,15 @@
 package sources
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
+	"io"
 	"net"
 	"net/http"
 	"net/url"
+	"strings"
 	"time"
 
 	"github.com/mjudeikis/baltic-osint-hub/internal/store"
@@ -26,8 +29,16 @@ var gdeltClient = &http.Client{
 	}},
 }
 
-func (f *GDELTFetcher) Name() string            { return "gdelt" }
-func (f *GDELTFetcher) Interval() time.Duration { return 30 * time.Minute }
+func (f *GDELTFetcher) Name() string { return "gdelt" }
+
+// Interval is two hours. GDELT asks for at most one request per five
+// seconds, which a 30-minute poll never approached, yet every request from
+// the cluster was answered 429 or with its plain-text rate-limit notice for
+// all of November–December 2026. Polling less often once it works again is
+// the one lever on our side. Note the collector retries a source that failed
+// on its next hourly run regardless of Interval, so while GDELT keeps
+// refusing, this changes nothing; the stale-source warning keeps it visible.
+func (f *GDELTFetcher) Interval() time.Duration { return 2 * time.Hour }
 
 // gdeltQuery: region terms AND threat terms. GDELT requires OR-groups to be
 // parenthesized. English only — national-language coverage comes from the
@@ -63,11 +74,22 @@ func (f *GDELTFetcher) Fetch(ctx context.Context) ([]store.RawItem, error) {
 		return nil, err
 	}
 	defer resp.Body.Close()
+	body, err := io.ReadAll(LimitBody(resp.Body))
+	if err != nil {
+		return nil, fmt.Errorf("gdelt: read: %w", err)
+	}
 	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("gdelt: status %d", resp.StatusCode)
+		return nil, fmt.Errorf("gdelt: status %d: %s", resp.StatusCode, gdeltMessage(body))
+	}
+	// GDELT reports rate limiting and query problems as a plain-text
+	// sentence with a 200 ("Please limit requests to one every 5 seconds…",
+	// "Your search contained…"). Decoding that as JSON used to surface only
+	// "invalid character 'Y'", which hid the actual reason.
+	if t := bytes.TrimSpace(body); len(t) > 0 && t[0] != '{' {
+		return nil, fmt.Errorf("gdelt: %s", gdeltMessage(body))
 	}
 	var out gdeltResponse
-	if err := json.NewDecoder(LimitBody(resp.Body)).Decode(&out); err != nil {
+	if err := json.Unmarshal(body, &out); err != nil {
 		return nil, fmt.Errorf("gdelt: decode: %w", err)
 	}
 	var items []store.RawItem
@@ -89,4 +111,13 @@ func (f *GDELTFetcher) Fetch(ctx context.Context) ([]store.RawItem, error) {
 		})
 	}
 	return items, nil
+}
+
+// gdeltMessage returns the first line of a non-JSON GDELT reply, bounded.
+func gdeltMessage(body []byte) string {
+	msg := string(bytes.TrimSpace(body))
+	if i := strings.IndexAny(msg, "\r\n"); i >= 0 {
+		msg = msg[:i]
+	}
+	return Truncate(msg, 160)
 }

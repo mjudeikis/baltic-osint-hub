@@ -579,7 +579,7 @@ export default function App() {
               // announced — the view changes, and focus alone can't say how.
               <span aria-live="polite">
                 {incidents === null
-                  ? "loading…"
+                  ? "Loading…"
                   : `${incidents.length} shown${category ? ` · ${categoryLabel(category)}` : ""}`}
               </span>
             }
@@ -593,8 +593,12 @@ export default function App() {
                     className="chip-clear"
                     onClick={c.clear}
                     title="Remove this filter"
+                    aria-label={`Remove filter: ${c.label}`}
                   >
-                    {c.label} ✕
+                    {c.label}
+                    <svg className="icon" viewBox="0 0 24 24" width="12" height="12" aria-hidden="true">
+                      <path d="M18 6 6 18M6 6l12 12" />
+                    </svg>
                   </button>
                 ))}
                 <button
@@ -607,7 +611,7 @@ export default function App() {
                     setPreDrill(null);
                   }}
                 >
-                  clear all
+                  Clear all
                 </button>
                 {preDrill && (
                   <button
@@ -617,7 +621,7 @@ export default function App() {
                       setPreDrill(null);
                     }}
                   >
-                    ← back to previous view
+                    Back to previous view
                   </button>
                 )}
               </p>

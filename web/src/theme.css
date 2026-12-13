@@ -198,13 +198,13 @@ a {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: 8px;
   margin-top: 16px;
-  padding: 8px 14px;
+  padding: 8px 12px;
   background: var(--surface-1);
   border: 1px solid var(--border);
-  border-radius: 8px;
-  font-size: 12.5px;
+  border-radius: 12px;
+  font-size: 13px;
   color: var(--text-secondary);
 }
 .banner strong {
@@ -219,8 +219,8 @@ a {
 .posture {
   background: var(--surface-1);
   border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 22px 24px 20px;
+  border-radius: 12px;
+  padding: 24px;
   margin-top: 12px;
 }
 .posture-head {
@@ -231,18 +231,16 @@ a {
   flex-wrap: wrap;
 }
 .posture-eyebrow {
-  font-size: 11.5px;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
+  font-size: 12px;
   color: var(--text-muted);
 }
 /* The five-second read. Louder than anything else on the page — the country
    counts sit at 30px, so 40px is what makes this the reading, not a reading. */
 .posture-level {
   font-size: clamp(32px, 5vw, 40px);
-  font-weight: 650;
+  font-weight: 500;
   line-height: 1.1;
-  letter-spacing: -0.015em;
+  letter-spacing: -0.01em;
   display: flex;
   align-items: baseline;
   gap: 12px;
@@ -260,21 +258,21 @@ a {
 }
 .posture-read strong {
   color: var(--text-primary);
-  font-weight: 650;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 .posture-of {
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 500;
   color: var(--text-muted);
 }
 /* Direction of travel. Only shown when the week departs from the norm, so it
    reads as information rather than decoration. */
 .posture-trend {
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 600;
   border-radius: 99px;
-  padding: 1px 8px;
+  padding: 0 8px;
   white-space: nowrap;
   border: 1px solid currentColor;
 }
@@ -300,14 +298,14 @@ a {
 .rung:nth-child(4) { height: 26px; }
 .rung:nth-child(5) { height: 30px; }
 .posture-headline {
-  margin: 14px 0 0;
+  margin: 16px 0 0;
   color: var(--text-primary);
-  font-weight: 550;
+  font-weight: 500;
 }
 .posture-explain {
   margin: 2px 0 0;
   color: var(--text-secondary);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .balance {
   display: flex;
@@ -326,8 +324,8 @@ a {
 .balance-key {
   display: flex;
   flex-wrap: wrap;
-  gap: 14px;
-  margin-top: 6px;
+  gap: 16px;
+  margin-top: 8px;
   font-size: 12px;
   /* Level Voice: the colour lives on the symbol; the words and counts stay
      neutral, so "11 adverse" is not the only red text in the calm zone. */
@@ -363,12 +361,12 @@ a {
 }
 .sidenav a {
   display: block;
-  padding: 6px 10px;
+  padding: 6px 12px;
   margin-left: -2px;
   border-left: 2px solid transparent;
   color: var(--text-secondary);
   text-decoration: none;
-  font-size: 12.5px;
+  font-size: 13px;
   line-height: 1.3;
 }
 .sidenav a:hover {
@@ -435,7 +433,7 @@ a {
     border: 1px solid var(--baseline);
     border-radius: 99px;
     margin-left: 0;
-    padding: 4px 10px;
+    padding: 4px 12px;
     white-space: nowrap;
   }
   .sidenav a[aria-current="location"] {
@@ -480,6 +478,7 @@ a {
 }
 .section-head h2 {
   margin: 0;
+  font-weight: 600;
 }
 .chevron {
   color: var(--text-secondary);
@@ -525,6 +524,7 @@ header.site {
 }
 header.site h1 {
   font-size: 22px;
+  font-weight: 600;
   margin: 0;
 }
 header.site p {
@@ -535,7 +535,7 @@ header.site p {
 .card {
   background: var(--surface-1);
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: 12px;
   padding: 16px;
   margin-top: 16px;
 }
@@ -549,14 +549,14 @@ header.site p {
    the page reads as one headline reading followed by its working material
    rather than a stack of equal boxes. */
 .card.section:is(#trend, #map, #satellite, #feed, #sources) {
-  padding: 14px 16px;
+  padding: 16px;
   margin-top: 12px;
 }
 .card.section:is(#trend, #map, #satellite, #feed, #sources) > .section-head h2 {
   font-size: 14px;
 }
 .card.section#board {
-  padding: 18px 16px;
+  padding: 20px 16px;
 }
 
 .filters {
@@ -570,8 +570,8 @@ header.site p {
   background: var(--surface-1);
   color: var(--text-primary);
   border: 1px solid var(--baseline);
-  border-radius: 6px;
-  padding: 6px 10px;
+  border-radius: 8px;
+  padding: 6px 12px;
   font: inherit;
   cursor: pointer;
 }
@@ -600,16 +600,16 @@ header.site p {
    "no data", and the caveat sits where the tiles would otherwise read calm. */
 .board-stale {
   margin: 0 0 10px;
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--status-warning-text);
 }
 
 /* CERT.PL rate, below the country tiles. A single machine signal, one hue. */
 .certpl {
-  margin: 14px 0 0;
+  margin: 16px 0 0;
   padding-top: 12px;
   border-top: 1px solid var(--border);
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--text-secondary);
 }
 .certpl p {
@@ -625,15 +625,13 @@ header.site p {
 
 .methodology-links {
   margin: 0 0 12px;
-  font-size: 12.5px;
+  font-size: 13px;
 }
 
 /* A layer whose feed failed is marked in the legend, next to its name. */
 .map-legend-down {
   font-size: 11px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  font-weight: 500;
   color: var(--status-warning-text);
   border: 1px solid var(--status-warning);
   border-radius: 99px;
@@ -650,7 +648,7 @@ header.site p {
   background: var(--surface-1);
   border: 1px solid var(--border);
   border-radius: 8px;
-  padding: 14px;
+  padding: 16px;
 }
 .tile .country {
   font-weight: 600;
@@ -660,19 +658,21 @@ header.site p {
 }
 .tile .count {
   font-size: 30px;
-  font-weight: 650;
+  font-weight: 500;
+  line-height: 1.2;
   margin: 4px 0 0;
+  font-variant-numeric: tabular-nums;
 }
 .tile .delta {
   color: var(--text-secondary);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .tile ul {
   list-style: none;
-  margin: 10px 0 0;
+  margin: 12px 0 0;
   padding: 0;
   color: var(--text-secondary);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .tile li {
   display: flex;
@@ -684,11 +684,11 @@ header.site p {
   font-weight: 600;
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
 }
 .level .dot {
-  width: 9px;
-  height: 9px;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
   display: inline-block;
 }
@@ -696,12 +696,10 @@ header.site p {
 /* Feed */
 /* Day headers carry the date once per group instead of once per row. */
 .feed-day {
-  margin: 18px 0 2px;
-  font-size: 11.5px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: var(--text-muted);
+  margin: 24px 0 4px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-secondary);
 }
 .feed-day span {
   font-weight: 400;
@@ -852,7 +850,7 @@ div > section:first-child > .feed-day {
   align-items: center;
   gap: 8px;
   margin-top: 8px;
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--text-secondary);
 }
 .sr-day-nav select {
@@ -877,11 +875,11 @@ div > section:first-child > .feed-day {
 }
 .export-links {
   margin: 0 0 12px;
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--text-secondary);
 }
 .chip {
-  font-size: 11.5px;
+  font-size: 12px;
   border: 1px solid var(--baseline);
   color: var(--text-secondary);
   border-radius: 99px;
@@ -892,7 +890,7 @@ div > section:first-child > .feed-day {
   border-left: 5px solid var(--baseline);
 }
 .sev {
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 600;
   border-radius: 4px;
   padding: 1px 6px;
@@ -901,7 +899,7 @@ div > section:first-child > .feed-day {
 
 .map-wrap {
   height: 420px;
-  border-radius: 6px;
+  border-radius: 8px;
   overflow: hidden;
   border: 1px solid var(--border);
 }
@@ -919,9 +917,9 @@ div > section:first-child > .feed-day {
   background: var(--surface-1);
   color: var(--text-primary);
   border: 1px solid var(--border);
-  border-radius: 6px;
-  padding: 10px 12px;
-  font: 12.5px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+  border-radius: 8px;
+  padding: 12px;
+  font: 13px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 .maplibregl-map .maplibregl-popup-content a {
   color: var(--series-1);
@@ -950,7 +948,7 @@ div > section:first-child > .feed-day {
 .legend {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: 12px;
   margin-top: 8px;
   font-size: 12px;
   color: var(--text-secondary);
@@ -958,7 +956,7 @@ div > section:first-child > .feed-day {
 .legend .key {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
 }
 .legend .swatch {
   width: 10px;
@@ -980,7 +978,7 @@ div > section:first-child > .feed-day {
   gap: 12px;
   align-items: center;
   margin-top: 8px;
-  font-size: 12.5px;
+  font-size: 13px;
 }
 /* A button that reads as a link: used for "reset", "clear all" and "show the
    full range", which are actions, not navigation, so they must not be
@@ -1004,7 +1002,7 @@ div > section:first-child > .feed-day {
 .banner-repo {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
   margin-left: auto;
   color: var(--text-secondary);
   text-decoration: none;
@@ -1026,7 +1024,7 @@ div > section:first-child > .feed-day {
   color: var(--status-warning-text);
   border: 1px solid var(--status-warning);
   border-radius: 99px;
-  padding: 0 7px;
+  padding: 0 8px;
   /* Wraps: the text is long, and nowrap pushed it past narrow rows. */
   line-height: 1.5;
 }
@@ -1050,14 +1048,14 @@ div > section:first-child > .feed-day {
   flex-wrap: wrap;
   align-items: center;
   gap: 10px;
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--text-secondary);
 }
 .sar-count {
   background: none;
   border: 1px solid transparent;
   border-radius: 99px;
-  padding: 2px 9px;
+  padding: 2px 8px;
   font: inherit;
   color: var(--text-secondary);
   cursor: pointer;
@@ -1077,16 +1075,14 @@ div > section:first-child > .feed-day {
 .sar-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .sar-table th {
   text-align: left;
   font-weight: 600;
   color: var(--text-muted);
-  font-size: 11.5px;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  padding: 0 10px 6px 0;
+  font-size: 12px;
+  padding: 0 12px 8px 0;
   border-bottom: 1px solid var(--grid);
   white-space: nowrap;
 }
@@ -1108,7 +1104,7 @@ div > section:first-child > .feed-day {
 }
 .sar-sub {
   color: var(--text-muted);
-  font-size: 11.5px;
+  font-size: 12px;
 }
 .sar-table .level {
   white-space: nowrap;
@@ -1136,7 +1132,7 @@ div > section:first-child > .feed-day {
 }
 .sar-imagery figcaption {
   margin-top: 3px;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--text-secondary);
 }
 .sar-imagery-row td {
@@ -1171,13 +1167,13 @@ div > section:first-child > .feed-day {
 }
 .sar-lightbox figcaption {
   margin-top: 6px;
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--text-secondary);
 }
 .sar-imagery-details summary {
   cursor: pointer;
   color: var(--text-secondary);
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 600;
 }
 .sar-imagery-details summary:hover {
@@ -1187,7 +1183,7 @@ div > section:first-child > .feed-day {
   margin-bottom: 6px;
 }
 .sar-table .site-class {
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 600;
 }
 
@@ -1196,17 +1192,17 @@ div > section:first-child > .feed-day {
 /* The published ladder, styled to match the satellite legend so the two
    "here is how this works" disclosures read as the same thing. */
 .posture-rules {
-  margin-top: 14px;
+  margin-top: 16px;
   border: 1px solid var(--border);
   border-radius: 8px;
   padding: 8px 12px;
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--text-secondary);
 }
 .posture-rules summary {
   cursor: pointer;
   color: var(--text-secondary);
-  font-weight: 600;
+  font-weight: 500;
 }
 .posture-rules p {
   margin: 8px 0 4px;
@@ -1225,12 +1221,12 @@ div > section:first-child > .feed-day {
   border: 1px solid var(--border);
   border-radius: 8px;
   padding: 8px 12px;
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .sar-legend summary {
   cursor: pointer;
   color: var(--text-secondary);
-  font-weight: 600;
+  font-weight: 500;
 }
 .sar-legend[open] summary {
   margin-bottom: 8px;
@@ -1243,7 +1239,7 @@ div > section:first-child > .feed-day {
   margin: 0;
   display: grid;
   grid-template-columns: minmax(120px, max-content) 1fr;
-  gap: 4px 14px;
+  gap: 4px 16px;
   align-items: baseline;
 }
 .sar-legend dt {
@@ -1265,7 +1261,7 @@ div > section:first-child > .feed-day {
 /* Adverse and favourable counts side by side, each stated once. */
 .tile-pair {
   display: flex;
-  gap: 22px;
+  gap: 24px;
   align-items: flex-end;
 }
 
@@ -1341,7 +1337,7 @@ div > section:first-child > .feed-day {
 .tile-event-sev {
   flex: none;
   font-size: 10px;
-  font-weight: 700;
+  font-weight: 600;
   padding: 0 4px;
   border-radius: 3px;
   line-height: 1.5;
@@ -1350,7 +1346,7 @@ div > section:first-child > .feed-day {
 .banner-issue {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
   color: var(--text-secondary);
   text-decoration: none;
   white-space: nowrap;
@@ -1373,7 +1369,7 @@ div > section:first-child > .feed-day {
 }
 .brush-note {
   margin: 6px 0 0;
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--text-secondary);
 }
 /* Active filters, shown where the results are read. Filters get set from
@@ -1385,7 +1381,7 @@ div > section:first-child > .feed-day {
   align-items: center;
   gap: 8px;
   margin: 0 0 10px;
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--text-secondary);
 }
 .chip-clear {
@@ -1410,12 +1406,12 @@ div > section:first-child > .feed-day {
   border: 1px solid var(--border);
   border-radius: 8px;
   padding: 8px 12px;
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .map-legend summary {
   cursor: pointer;
   color: var(--text-secondary);
-  font-weight: 600;
+  font-weight: 500;
 }
 .map-legend[open] summary {
   margin-bottom: 8px;
@@ -1438,8 +1434,8 @@ div > section:first-child > .feed-day {
 .map-legend dt {
   display: flex;
   align-items: center;
-  gap: 7px;
-  font-weight: 600;
+  gap: 8px;
+  font-weight: 500;
   color: var(--text-primary);
   margin-bottom: 4px;
 }
@@ -1463,4 +1459,58 @@ div > section:first-child > .feed-day {
   width: 10px;
   height: 10px;
   flex: none;
+}
+
+/* Map layer toggles. Nine of them, so they cannot all wear the selection
+   blue: on is a surface step with primary text, off drops to muted with a
+   faded swatch. The blue stays with the time and severity filters above. */
+.filters.map-layers {
+  margin: 0 0 12px;
+}
+.filters.map-layers button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-color: var(--border);
+  color: var(--text-muted);
+  transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease;
+}
+.filters.map-layers button > svg {
+  opacity: 0.4;
+}
+.filters.map-layers button:hover {
+  color: var(--text-primary);
+}
+.filters.map-layers button[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--text-primary) 6%, var(--surface-1));
+  border-color: var(--baseline);
+  color: var(--text-primary);
+  font-weight: 400;
+}
+.filters.map-layers button[aria-pressed="true"] > svg {
+  opacity: 1;
+}
+.filters.map-layers .layer-count {
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+@media (prefers-reduced-motion: reduce) {
+  .filters.map-layers button {
+    transition: none;
+  }
+}
+
+/* Small line icons inside text controls. */
+.chip-clear {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.icon {
+  flex: none;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }

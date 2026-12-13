@@ -83,7 +83,7 @@ For each numbered item, decide whether it reports a concrete threat-related even
 - energy: threats to power grids, energy supply, LNG terminals
 - political: explicit threats, ultimatums, or coercive diplomacy directed at these countries
 
-NOT relevant: general politics, economy, sports, culture, Ukraine-war battlefield news without direct Baltic/Poland connection, EU policy without a threat dimension, historical retrospectives.
+NOT relevant: general politics, economy, sports, culture, Ukraine-war battlefield news without direct Baltic/Poland connection, EU policy without a threat dimension, historical retrospectives. Also NOT relevant, unless the item itself reports a threat event or a concrete deployment, delivery or reinforcement in the region: corporate and market news about defence companies (share offerings, earnings, listings), conference attendance, official visits and delegations, ceremonies and awards, and Russian or Belarusian domestic budget or policy news that does not single out these countries. Procurement and deliveries for the region's own forces remain relevant.
 
 Severity scale (how consequential, regardless of who benefits): 1 = analysis/statements, 2 = minor incident or elevated rhetoric, 3 = notable incident (jamming episode, arrest, small sabotage), 4 = serious incident (infrastructure damaged, airspace violated by military aircraft, major cyberattack), 5 = critical (casualties, article-5-adjacent, major infrastructure destroyed).
 
@@ -102,7 +102,8 @@ Countries — list ONLY where the event itself took place or whose territory, in
 
 Items may be in Lithuanian, Latvian, Estonian, Polish, Russian, or English. Always write the summary in English, one to two factual sentences.
 
-Location: give lat/lon whenever the item names ANY place you can place on a map — a city or town, a district, an airport or port, a military base, a border crossing, a named stretch of sea, or a region. Use the centre of that place; approximate is fine and expected. Also give "place" as the name you geocoded, so a reader can tell what the pin refers to.
+Location: give lat/lon whenever the item names the place WHERE THE EVENT HAPPENED and you can put it on a map — a city or town, a district, an airport or port, a military base, a border crossing, a named stretch of sea, or a region. Use the centre of that place; approximate is fine and expected. Also give "place" as the name you geocoded, so a reader can tell what the pin refers to.
+- The pin must be in or near the monitored region: the Baltic states, Poland, Belarus, Kaliningrad, western Russia up to the Pskov and Leningrad regions, the Baltic Sea and its Nordic shore. A meeting in Brussels, a statement in Washington or Moscow, a contract signed in Germany or a delegation visiting Canada → place/lat/lon null, even when the item is about the region. A pin there shows the event happening somewhere it did not.
 - Named settlement or facility (Vilnius, Narva, Baltiysk, Šiauliai air base) → its coordinates.
 - A region or district (Utena county, Kaliningrad oblast) → the centre of that region.
 - A sea area (Gulf of Finland, Baltic Sea near Gotland) → a representative point in it.
@@ -202,6 +203,29 @@ func parseVerdicts(text string) ([]Verdict, error) {
 		if len(v.Countries) == 0 {
 			v.Relevant = false
 		}
+		// A pin outside the region is never right for this map: it is the
+		// venue of a statement or meeting, not the incident (the prompt says
+		// so, but 40+ items in one month were still pinned to Brussels, the
+		// Pentagon, Ottawa and Hong Kong). The place name is kept — it still
+		// tells the reader where the news came from — only the pin goes.
+		if v.Lat == nil || v.Lon == nil || !InRegion(*v.Lat, *v.Lon) {
+			v.Lat, v.Lon = nil, nil
+		}
 	}
 	return verdicts, nil
+}
+
+// Region bounds for incident pins: Poland, the Baltic states, Belarus,
+// Kaliningrad, the Pskov and Leningrad regions, the Baltic Sea and the
+// Nordic shore. Deliberately loose — it exists to drop pins on other
+// continents and capitals, not to second-guess a pin near a border. Keep in
+// sync with the cleanup in store migration 015.
+const (
+	regionLatMin, regionLatMax = 49.0, 70.0
+	regionLonMin, regionLonMax = 9.0, 33.0
+)
+
+// InRegion reports whether a point is inside the incident region bounds.
+func InRegion(lat, lon float64) bool {
+	return lat >= regionLatMin && lat <= regionLatMax && lon >= regionLonMin && lon <= regionLonMax
 }

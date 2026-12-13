@@ -11,7 +11,7 @@ export default function SourcesPanel({ sources }: { sources: SourceStatus[] }) {
         institutes), the GDELT news index, targeted Google News queries, public
         Telegram channels — including Russian and Belarusian state and pro-war
         channels, monitored as primary sources of adversary messaging rather than as
-        trusted reporting — regional subreddits, and Bluesky keyword searches. Each
+        trusted reporting — and Bluesky keyword searches. Each
         item is then classified and summarised by a language model.
       </p>
       <p>
