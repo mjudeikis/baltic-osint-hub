@@ -42,17 +42,10 @@ func main() {
 	store.SetStateControlled(sources.StateControlledList())
 	log.Info("state-controlled sources excluded from counts", "sources", len(store.StateControlledSources))
 
-	// AIS watch is a persistent stream, so it lives in the server process
-	// rather than the collector cron.
-	if cfg.AISStreamAPIKey != "" {
-		go (&layers.AISWatch{APIKey: cfg.AISStreamAPIKey, DB: db, Log: log}).Run(ctx)
-	} else {
-		log.Warn("AISSTREAM_API_KEY not set; sea-activity watch disabled")
-	}
-
-	// The AIS archive lives here too, not in the collector: the collector runs
-	// hourly, and hourly fixes are too coarse to reconstruct a track — a vessel
-	// at 12 knots moves 12 nautical miles between them. It needs no key.
+	// The AIS archive and the sea-activity watch it feeds live here, not in
+	// the collector: the collector runs hourly, and hourly fixes are too
+	// coarse to reconstruct a track or time a loiter — a vessel at 12 knots
+	// moves 12 nautical miles between them. Neither needs a key.
 	go runAISArchive(ctx, db, log, cfg.AISArchiveInterval)
 
 	// API routes are mounted on their own mux and wrapped: a per-request
@@ -101,6 +94,9 @@ func runAISArchive(ctx context.Context, db *store.Store, log *slog.Logger, inter
 	archive := &layers.AISArchive{
 		Client:    &http.Client{Timeout: time.Minute},
 		Retention: layers.DefaultAISRetention,
+		// One missed poll still counts as watching continuously; two in a
+		// row mean the silences that span them may be ours.
+		Watch: &layers.AISWatch{DB: db, Log: log, MaxPollSpacing: interval*2 + interval/2},
 	}
 	run := func() {
 		started := time.Now()

@@ -60,38 +60,117 @@ func TestIsServiceVessel(t *testing.T) {
 	}
 }
 
-// After a websocket reconnect every tracked vessel's last fix predates the
-// outage. Those silences are ours, not the ships', and must not be reported
-// as AIS gaps — once they were, and every reconnect flooded the sea layer.
-func TestAISGapNotReportedAcrossReconnect(t *testing.T) {
+// After a break in polling, every tracked vessel's last fix predates the
+// break. Those silences are ours, not the ships', and must not be reported as
+// AIS gaps. When aisstream fed this watch, every reconnect flooded the sea
+// layer this way.
+func TestAISGapNotReportedAcrossPollBreak(t *testing.T) {
 	var events []string
-	w := &AISWatch{
-		vessels:   map[int64]*vesselState{},
-		shipTypes: map[int64]int{},
-		sink: func(_ context.Context, _ *aisMessage, _, event string, _ time.Time) {
-			events = append(events, event)
-		},
-	}
-	corridor := CableCorridors[0]
-	msg := &aisMessage{MessageType: "PositionReport"}
-	msg.MetaData.MMSI = 123
-	msg.Message.PositionReport.Latitude = (corridor.LatMin + corridor.LatMax) / 2
-	msg.Message.PositionReport.Longitude = (corridor.LonMin + corridor.LonMax) / 2
-	msg.Message.PositionReport.Sog = 10
+	w := &AISWatch{sink: func(_ context.Context, _ *VesselFix, _, event string, _ time.Time) {
+		events = append(events, event)
+	}}
+	t0 := time.Date(2026, 12, 13, 12, 0, 0, 0, time.UTC)
+	fix := northFix(t0)
 
-	// Seen inside the corridor three hours ago, on a previous session.
-	w.vessels[123] = &vesselState{corridor: corridor.Name, lastSeen: time.Now().Add(-3 * time.Hour)}
-	w.streamSince = time.Now().Add(-10 * time.Minute)
-	w.handlePosition(context.Background(), msg)
+	w.Observe(context.Background(), []VesselFix{fix}, t0)
+	// Polling stopped for three hours; the ship transmitted throughout.
+	fix.At = t0.Add(3 * time.Hour)
+	w.Observe(context.Background(), []VesselFix{fix}, t0.Add(3*time.Hour))
 	if len(events) != 0 {
-		t.Fatalf("gap spanning a reconnect was reported: %v", events)
+		t.Fatalf("gap spanning a poll break was reported: %v", events)
 	}
+}
 
-	// Same silence within one session is a genuine gap.
-	w.vessels[123] = &vesselState{corridor: corridor.Name, lastSeen: time.Now().Add(-3 * time.Hour)}
-	w.streamSince = time.Now().Add(-6 * time.Hour)
-	w.handlePosition(context.Background(), msg)
+// Polled every 15 minutes while the ship's transmission stayed frozen for 75
+// minutes: that silence is the ship's, and reappearing inside the corridor
+// reports it once.
+func TestAISGapReportedWhilePolling(t *testing.T) {
+	var events []string
+	w := &AISWatch{sink: func(_ context.Context, _ *VesselFix, _, event string, _ time.Time) {
+		events = append(events, event)
+	}}
+	t0 := time.Date(2026, 12, 13, 12, 0, 0, 0, time.UTC)
+	fix := northFix(t0)
+	for p := 0; p <= 5; p++ {
+		// Same stale transmission every poll: no new information.
+		w.Observe(context.Background(), []VesselFix{fix}, t0.Add(time.Duration(p)*15*time.Minute))
+	}
+	if len(events) != 0 {
+		t.Fatalf("repeated stale fix raised events: %v", events)
+	}
+	fix.At = t0.Add(80 * time.Minute)
+	w.Observe(context.Background(), []VesselFix{fix}, t0.Add(90*time.Minute))
 	if len(events) != 1 || events[0] != "ais-gap" {
 		t.Fatalf("genuine gap not reported: %v", events)
 	}
+}
+
+// South of the Finnish network's reception a ship drops out because we stop
+// hearing it, not because it switched off. Gaps there are not reported.
+func TestAISGapIgnoredAtCoverageEdge(t *testing.T) {
+	var events []string
+	w := &AISWatch{sink: func(_ context.Context, _ *VesselFix, _, event string, _ time.Time) {
+		events = append(events, event)
+	}}
+	c, ok := corridorReaching(gapCoverageLatMin)
+	if !ok {
+		t.Skip("no corridor extends south of the gap coverage limit")
+	}
+	t0 := time.Date(2026, 12, 13, 12, 0, 0, 0, time.UTC)
+	fix := VesselFix{MMSI: 7, Lat: (c.LatMin + gapCoverageLatMin) / 2, Lon: (c.LonMin + c.LonMax) / 2, SOG: 10, At: t0}
+	for p := 0; p <= 6; p++ {
+		w.Observe(context.Background(), []VesselFix{fix}, t0.Add(time.Duration(p)*15*time.Minute))
+	}
+	fix.At = t0.Add(90 * time.Minute)
+	w.Observe(context.Background(), []VesselFix{fix}, t0.Add(105*time.Minute))
+	if len(events) != 0 {
+		t.Fatalf("gap at the coverage edge was reported: %v", events)
+	}
+}
+
+// Loitering is timed by the ship's own transmissions: three 15-minute polls
+// of a stopped tanker span 30 minutes and report it once.
+func TestAISLoiteringTimedByMessageTime(t *testing.T) {
+	var events []string
+	w := &AISWatch{sink: func(_ context.Context, _ *VesselFix, _, event string, _ time.Time) {
+		events = append(events, event)
+	}}
+	w.shipTypes = map[int64]int{}
+	t0 := time.Date(2026, 12, 13, 12, 0, 0, 0, time.UTC)
+	fix := northFix(t0)
+	fix.SOG = 0.2
+	for p := 0; p <= 3; p++ {
+		fix.At = t0.Add(time.Duration(p) * 15 * time.Minute)
+		if p == 0 {
+			w.Observe(context.Background(), []VesselFix{fix}, fix.At)
+			w.shipTypes[fix.MMSI] = 80 // tanker: never suppressed
+			continue
+		}
+		w.Observe(context.Background(), []VesselFix{fix}, fix.At)
+	}
+	if len(events) != 1 || events[0] != "loitering" {
+		t.Fatalf("loitering not reported exactly once: %v", events)
+	}
+}
+
+// northFix is a moving vessel in the middle of a corridor that lies inside
+// the Finnish network's reliable coverage.
+func northFix(at time.Time) VesselFix {
+	for _, c := range CableCorridors {
+		lat := (c.LatMin + c.LatMax) / 2
+		if lat >= gapCoverageLatMin {
+			return VesselFix{MMSI: 123, Lat: lat, Lon: (c.LonMin + c.LonMax) / 2, SOG: 10, At: at}
+		}
+	}
+	panic("no corridor inside gap coverage")
+}
+
+// corridorReaching returns a corridor that extends south of lat.
+func corridorReaching(lat float64) (Box, bool) {
+	for _, c := range CableCorridors {
+		if c.LatMin < lat && c.LatMax > lat {
+			return c, true
+		}
+	}
+	return Box{}, false
 }

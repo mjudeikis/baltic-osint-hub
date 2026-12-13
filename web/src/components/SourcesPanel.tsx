@@ -8,7 +8,7 @@ export default function SourcesPanel({ sources }: { sources: SourceStatus[] }) {
         Items are collected hourly from public RSS feeds (national broadcasters and
         dailies in English, Lithuanian, Latvian, Estonian and Polish; defence
         ministries; national CERTs and security services; EU agencies; research
-        institutes), the GDELT news index, targeted Google News queries, public
+        institutes), targeted Google News queries, public
         Telegram channels — including Russian and Belarusian state and pro-war
         channels, monitored as primary sources of adversary messaging rather than as
         trusted reporting — and Bluesky keyword searches. Each
